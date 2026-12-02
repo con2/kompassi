@@ -26,6 +26,7 @@ backend:
     - larppikuvat.fi
     - ropekonsti.fi
     - larpit.fi
+    - larp.fi
   # Secrets `kompassi` and `postgres` in namespace kompassi-production are managed out of band.
   existingSecretName: kompassi
   existingPostgresSecretName: postgres

@@ -19,7 +19,6 @@ backend:
     - https://localhost:8000
     - ropekonsti.fi
     - wp.ropecon.fi
-    - dev.larpit.fi
   # Secrets `kompassi` and `postgres` in namespace kompassi-staging are managed out of band.
   existingSecretName: kompassi
   existingPostgresSecretName: postgres
