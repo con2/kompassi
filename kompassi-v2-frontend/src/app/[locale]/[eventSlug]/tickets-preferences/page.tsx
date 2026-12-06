@@ -212,7 +212,7 @@ export default async function TicketsPreferencesPage(props: Props) {
                         className="form-control"
                         type="password"
                         name="secret"
-                        autoComplete="off"
+                        autoComplete="new-password"
                         required
                       />
                     </div>

@@ -2791,3 +2791,16 @@ def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup,
     settings.DEBUG = True
     result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert result.data["event"]["tickets"]["paymentSettings"]["isTestMerchant"] is False
+
+
+def test_update_paytrail_secret_refused_if_merchant_changes_during_check(paytrail_secret_setup):
+    s = paytrail_secret_setup
+
+    def support_changes_merchant(merchant, secret):
+        PaymentsOrganizationMeta.objects.filter(organization=s.org_y).update(checkout_merchant="999999")
+
+    with mock.patch(CHECK_CREDENTIALS_PATH, side_effect=support_changes_merchant):
+        result = _update_secret(s.admin_y, s.event_y.slug)
+
+    assert _error_code(result) == "PAYTRAIL_SECRET_REFUSED"
+    assert _stored_secret(s.org_y) == OLD_PAYTRAIL_SECRET

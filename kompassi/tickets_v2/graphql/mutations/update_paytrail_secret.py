@@ -122,7 +122,17 @@ class UpdatePaytrailSecret(graphene.Mutation):
                 extensions={"code": PAYTRAIL_UNREACHABLE},
             ) from e
 
+        checked_merchant = meta.checkout_merchant
         with transaction.atomic():
+            meta = PaymentsOrganizationMeta.objects.select_for_update().get(pk=meta.pk)
+            if meta.checkout_merchant != checked_merchant:
+                # The merchant ID was changed (by support) during the Paytrail call,
+                # so the secret was checked against the wrong merchant.
+                raise GraphQLError(
+                    "The merchant ID changed while the secret was being checked. Nothing was saved. Try again.",
+                    extensions={"code": PAYTRAIL_SECRET_REFUSED},
+                )
+
             meta.checkout_password = secret
             meta.save(update_fields=["checkout_password"])
 
