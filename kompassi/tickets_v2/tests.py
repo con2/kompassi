@@ -2407,7 +2407,7 @@ PAYMENT_SETTINGS_QUERY = """
           organizationName
           organizationNameGenitive
           isSecretSet
-          isTestMerchant
+          canUpdateSecretKey
         }
       }
     }
@@ -2676,7 +2676,7 @@ def test_payment_settings_query(paytrail_secret_setup):
                     "organizationName": s.org_y.name,
                     "organizationNameGenitive": s.org_y.name_genitive,
                     "isSecretSet": True,
-                    "isTestMerchant": False,
+                    "canUpdateSecretKey": True,
                 }
             }
         }
@@ -2716,7 +2716,7 @@ def test_no_graphql_field_exposes_paytrail_secret():
         "organizationName",
         "organizationNameGenitive",
         "isSecretSet",
-        "isTestMerchant",
+        "canUpdateSecretKey",
     }
 
     # the secret is only ever an input
@@ -2789,7 +2789,7 @@ def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup,
 
     result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
-    assert result.data["event"]["tickets"]["paymentSettings"]["isTestMerchant"] is True
+    assert result.data["event"]["tickets"]["paymentSettings"]["canUpdateSecretKey"] is False
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
         result = _update_secret(s.admin_y, s.event_y.slug, NEW_PAYTRAIL_SECRET)
@@ -2801,7 +2801,7 @@ def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup,
     # in development the test merchant is the norm and is not flagged
     settings.DEBUG = True
     result = _query_payment_settings(s.admin_y, s.event_y.slug)
-    assert result.data["event"]["tickets"]["paymentSettings"]["isTestMerchant"] is False
+    assert result.data["event"]["tickets"]["paymentSettings"]["canUpdateSecretKey"] is True
 
 
 def test_update_paytrail_secret_refused_if_merchant_changes_during_check(paytrail_secret_setup):

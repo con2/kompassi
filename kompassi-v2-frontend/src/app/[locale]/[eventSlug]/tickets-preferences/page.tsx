@@ -26,7 +26,7 @@ const query = graphql(`
           organizationName
           organizationNameGenitive
           isSecretSet
-          isTestMerchant
+          canUpdateSecretKey
         }
         contactEmail
         termsAndConditionsUrlEn
@@ -189,7 +189,7 @@ export default async function TicketsPreferencesPage(props: Props) {
                 )}
               </p>
               <p className="text-muted small">{t.paytrailSecret.notes}</p>
-              {tickets.paymentSettings.isTestMerchant ? (
+              {!tickets.paymentSettings.canUpdateSecretKey ? (
                 <p>{t.paytrailSecret.testMerchant}</p>
               ) : (
                 <>

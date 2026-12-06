@@ -23,7 +23,7 @@ from ..errors import (
     PAYTRAIL_TEST_MERCHANT,
     PAYTRAIL_UNREACHABLE,
 )
-from ..payment_settings import PaymentSettingsType, is_test_merchant
+from ..payment_settings import PaymentSettingsType, can_update_secret_key
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +92,7 @@ class UpdatePaytrailSecret(graphene.Mutation):
                 extensions={"code": PAYMENTS_NOT_CONFIGURED},
             )
 
-        if is_test_merchant(meta):
+        if not can_update_secret_key(meta):
             # A real secret never matches the public test merchant ID, so Paytrail would refuse it
             # with a misleading "wrong secret". The merchant ID is support-only.
             raise GraphQLError(

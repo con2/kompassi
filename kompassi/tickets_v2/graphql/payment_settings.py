@@ -5,12 +5,15 @@ from kompassi.payments.models import PaymentsOrganizationMeta
 from kompassi.payments.models.payments_organization_meta import META_DEFAULTS
 
 
-def is_test_merchant(meta: PaymentsOrganizationMeta) -> bool:
+def can_update_secret_key(meta: PaymentsOrganizationMeta) -> bool:
     """
-    Whether the organization still uses Paytrail's public test merchant, so no real payments can be taken
-    and no real secret can be set. Always false with DEBUG on, where the test merchant is the norm.
+    Whether event admins may set the organization's Paytrail secret key.
+
+    Not while the organization uses Paytrail's public test merchant: Paytrail refuses every real secret key
+    for it, and only Kompassi support can set the merchant ID. In development (DEBUG) the test merchant is
+    the norm and the Paytrail check is skipped, so the form stays usable there.
     """
-    return not settings.DEBUG and meta.checkout_merchant == META_DEFAULTS["checkout_merchant"]
+    return settings.DEBUG or meta.checkout_merchant != META_DEFAULTS["checkout_merchant"]
 
 
 class PaymentSettingsType(graphene.ObjectType):
@@ -36,11 +39,11 @@ class PaymentSettingsType(graphene.ObjectType):
         graphene.Boolean,
         description="Whether a Paytrail secret is stored. The secret itself can only be written, never read.",
     )
-    is_test_merchant = graphene.NonNull(
+    can_update_secret_key = graphene.NonNull(
         graphene.Boolean,
         description=(
-            "Whether the organization uses Paytrail's public test merchant, so no real payments can be taken. "
-            "The merchant ID can only be changed by Kompassi support. Always false in development (DEBUG)."
+            "Whether the secret key can be set here. False while the organization uses Paytrail's public "
+            "test merchant (except in development), whose merchant ID only Kompassi support can change."
         ),
     )
 
@@ -57,5 +60,5 @@ class PaymentSettingsType(graphene.ObjectType):
         return bool(meta.checkout_password)
 
     @staticmethod
-    def resolve_is_test_merchant(meta: PaymentsOrganizationMeta, info):
-        return is_test_merchant(meta)
+    def resolve_can_update_secret_key(meta: PaymentsOrganizationMeta, info):
+        return can_update_secret_key(meta)
