@@ -26,6 +26,7 @@ import argparse
 import getpass
 import hmac
 import sys
+import threading
 import urllib.error
 import urllib.request
 import uuid
@@ -119,18 +120,43 @@ def main() -> int:
         print(">>>" + hmac_payload(headers, "").replace("\n", "⏎") + "<<<")
 
     request = urllib.request.Request(url, headers={**headers, "signature": signature}, method="GET")
-    try:
-        with urllib.request.urlopen(request, timeout=args.timeout) as response:
-            status = response.status
-            body = response.read().decode()
-            response_headers = {key.lower(): value for key, value in response.headers.items()}
-    except urllib.error.HTTPError as e:
-        status = e.code
-        body = e.read().decode(errors="replace")
-        response_headers = {key.lower(): value for key, value in e.headers.items()}
-    except (urllib.error.URLError, TimeoutError) as e:
-        print("Could not reach Paytrail:", e, file=sys.stderr)
+
+    def fetch() -> tuple[int, str, dict[str, str]]:
+        try:
+            with urllib.request.urlopen(request, timeout=args.timeout) as response:
+                return (
+                    response.status,
+                    response.read().decode(),
+                    {key.lower(): value for key, value in response.headers.items()},
+                )
+        except urllib.error.HTTPError as e:
+            return (
+                e.code,
+                e.read().decode(errors="replace"),
+                {key.lower(): value for key, value in e.headers.items()},
+            )
+
+    # urlopen's timeout applies to each socket operation, not to the whole request, so a slowly
+    # trickling body could outlast it. Run the request in a daemon thread and give up at the deadline.
+    outcome: dict[str, object] = {}
+
+    def run() -> None:
+        try:
+            outcome["result"] = fetch()
+        except Exception as e:
+            outcome["error"] = e
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(args.timeout)
+
+    if thread.is_alive():
+        print(f"Could not reach Paytrail: no complete response in {args.timeout:g} seconds", file=sys.stderr)
         return 2
+    if "error" in outcome:
+        print("Could not reach Paytrail:", outcome["error"], file=sys.stderr)
+        return 2
+    status, body, response_headers = outcome["result"]  # type: ignore
 
     if args.verbose:
         print("HTTP", status)
