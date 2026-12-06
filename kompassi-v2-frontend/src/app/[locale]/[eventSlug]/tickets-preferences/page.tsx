@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 
 import Card from "react-bootstrap/Card";
 import CardBody from "react-bootstrap/CardBody";
-import { updateTicketsPreferences } from "./actions";
+import { updatePaytrailSecret, updateTicketsPreferences } from "./actions";
 import { graphql } from "@/__generated__";
+import { PaymentProvider } from "@/__generated__/graphql";
 import { getClient } from "@/apolloClient";
 import { auth } from "@/auth";
 import { Field } from "@/components/forms/models";
@@ -20,6 +21,12 @@ const query = graphql(`
       slug
 
       tickets {
+        provider
+        paymentSettings {
+          organizationName
+          isSecretSet
+          isTestMerchant
+        }
         contactEmail
         termsAndConditionsUrlEn
         termsAndConditionsUrlFi
@@ -169,6 +176,53 @@ export default async function TicketsPreferencesPage(props: Props) {
           </form>
         </CardBody>
       </Card>
+      {tickets.provider === PaymentProvider.Paytrail &&
+        tickets.paymentSettings && (
+          <Card className="mt-3 mb-3" id="paytrail-secret">
+            <CardBody>
+              <h5 className="card-title">{t.paytrailSecret.title}</h5>
+              <p>
+                {t.paytrailSecret.appliesToAll(
+                  tickets.paymentSettings.organizationName,
+                )}
+              </p>
+              {tickets.paymentSettings.isTestMerchant ? (
+                <p>{t.paytrailSecret.testMerchant}</p>
+              ) : (
+                <>
+                  <p>
+                    <strong>
+                      {tickets.paymentSettings.isSecretSet
+                        ? t.paytrailSecret.isSet
+                        : t.paytrailSecret.isNotSet}
+                    </strong>
+                  </p>
+                  <form
+                    action={updatePaytrailSecret.bind(null, locale, eventSlug)}
+                  >
+                    <div className="mb-3">
+                      <label
+                        htmlFor="paytrail-secret-input"
+                        className="form-label"
+                      >
+                        {t.paytrailSecret.inputLabel}
+                      </label>
+                      <input
+                        id="paytrail-secret-input"
+                        className="form-control"
+                        type="password"
+                        name="secret"
+                        autoComplete="off"
+                        required
+                      />
+                    </div>
+                    <SubmitButton>{t.paytrailSecret.submit}</SubmitButton>
+                  </form>
+                </>
+              )}
+            </CardBody>
+          </Card>
+        )}
     </TicketsAdminView>
   );
 }

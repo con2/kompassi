@@ -1421,6 +1421,17 @@ const translations = {
               "Number of minutes from placing the order after which an unpaid order is automatically cancelled, releasing its tickets back into the quota. The default is 5040 (84 hours, or 3½ days). Set to 0 to disable automatic cancellation of unpaid orders entirely — note that their tickets then stay reserved indefinitely.",
           },
         },
+        paytrailSecret: {
+          title: "Paytrail secret",
+          appliesToAll: (organizationName: string) =>
+            `Applies to all events of ${organizationName}. Changing it affects ticket sales, refunds and membership fees of every event of the organization.`,
+          isSet: "Set",
+          isNotSet: "Not set",
+          inputLabel: "New secret",
+          submit: "Save secret",
+          testMerchant:
+            "This organization uses Paytrail's public test merchant, so no real payments can be taken and the secret cannot be changed here. Contact Kompassi support to set your Paytrail merchant ID.",
+        },
       },
       messages: {
         orderCreated: (
@@ -1444,6 +1455,43 @@ const translations = {
             The tickets this order is owed could not be secured, so nothing was
             changed. Please reload the page and try again; if this keeps
             happening, check the quotas of the products in the order.
+          </>
+        ),
+        paytrailSecretUpdated: (
+          <>
+            The Paytrail secret was updated. Ticket sales use it within 5
+            minutes.
+          </>
+        ),
+        paytrailSecretRefused: (
+          <>
+            Paytrail did not accept this secret for your merchant ID. Check that
+            you copied the whole secret. If it is correct, contact Kompassi
+            support.
+          </>
+        ),
+        paytrailUnreachable: (
+          <>
+            Could not reach Paytrail. Nothing was saved. Try again in a few
+            minutes.
+          </>
+        ),
+        paymentsNotConfigured: (
+          <>
+            Payments are not set up for this organization. Contact Kompassi
+            support.
+          </>
+        ),
+        invalidPaytrailSecretInput: (
+          <>The secret must be 1-255 characters with no spaces.</>
+        ),
+        paytrailSecretUnknownError: (
+          <>The secret could not be updated. Contact Kompassi support.</>
+        ),
+        paytrailTestMerchant: (
+          <>
+            This organization uses Paytrail&apos;s public test merchant. Contact
+            Kompassi support to set your merchant ID.
           </>
         ),
       },

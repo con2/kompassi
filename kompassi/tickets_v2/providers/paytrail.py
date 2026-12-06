@@ -1,15 +1,72 @@
 import json
+import logging
 from dataclasses import dataclass
 from uuid import UUID
 
 import pydantic
 import requests
+from django.conf import settings
 
 from ..models.payment_stamp import PaymentStamp
 from ..optimized_server.models.enums import PaymentProvider, PaymentStampType, PaymentStatus
 from ..optimized_server.providers.paytrail import PAYTRAIL_API_URL, CallbackUrls, PaytrailStatus, get_params
 from ..optimized_server.utils.paytrail_hmac import calculate_hmac
 from ..optimized_server.utils.uuid7 import uuid7
+
+logger = logging.getLogger(__name__)
+
+CHECK_CREDENTIALS_TIMEOUT_SECONDS = 10
+
+
+class InvalidPaytrailSecret(Exception):
+    """Paytrail answered 401: the signature did not verify (or the merchant may not call this endpoint)."""
+
+
+class PaytrailCheckFailed(Exception):
+    """Paytrail refused the credentials check with a 4xx other than 401."""
+
+
+class PaytrailUnreachable(Exception):
+    """Timeout, connection error or 5xx from Paytrail; the credentials could not be checked."""
+
+
+def check_paytrail_credentials(merchant: str, secret: str) -> None:
+    """
+    Checks that Paytrail accepts a signature made with `secret` for `merchant`, without creating a payment,
+    by listing the merchant's payment providers. The secret is only used to sign the request; it is not sent
+    and not logged.
+
+    Skipped when DEBUG is on so that local development works without network access.
+    """
+    if settings.DEBUG:
+        return
+
+    headers = get_params(merchant, method="GET")
+    headers["signature"] = calculate_hmac(secret, headers, "")
+    url = f"{PAYTRAIL_API_URL.removesuffix('/payments')}/merchants/payment-providers"
+
+    try:
+        response = requests.get(
+            url,
+            headers=headers,
+            timeout=CHECK_CREDENTIALS_TIMEOUT_SECONDS,
+            allow_redirects=False,  # never forward the signed headers elsewhere
+        )
+    except requests.RequestException as e:
+        raise PaytrailUnreachable(type(e).__name__) from e
+
+    status = response.status_code
+    if status == 200:
+        return
+    if status == 401:
+        raise InvalidPaytrailSecret(merchant)
+    if status >= 500:
+        raise PaytrailUnreachable(f"HTTP {status}")
+
+    logger.warning(
+        "Paytrail refused credentials check for merchant %s: HTTP %s %s", merchant, status, response.text[:500]
+    )
+    raise PaytrailCheckFailed(f"HTTP {status}")
 
 
 class CreateRefundRequest(pydantic.BaseModel, populate_by_name=True):

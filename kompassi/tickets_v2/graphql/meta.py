@@ -16,6 +16,7 @@ from ..optimized_server.models.enums import PaymentProvider, PaymentStatus
 from ..reports import get_report, get_reports
 from .order_full import FullOrderType
 from .order_profile import ProfileOrderType
+from .payment_settings import PaymentSettingsType
 from .product_full import FullProductType
 from .quota_full import FullQuotaType
 
@@ -52,6 +53,21 @@ class TicketsV2EventMetaType(DjangoObjectType):
     contact_email = graphene.NonNull(
         graphene.String,
         description=normalize_whitespace(resolve_contact_email.__doc__ or ""),
+    )
+
+    @graphql_query_cbac_required
+    @staticmethod
+    def resolve_payment_settings(meta: TicketsV2EventMeta, info):
+        """
+        Payment settings of the organization this event belongs to (shared by all its events).
+        Null if payments have not been set up for the organization. Never includes the secret.
+        Admin oriented view.
+        """
+        return meta.event.organization.payments_organization_meta
+
+    payment_settings = graphene.Field(
+        PaymentSettingsType,
+        description=normalize_whitespace(resolve_payment_settings.__doc__ or ""),
     )
 
     @graphql_query_cbac_required

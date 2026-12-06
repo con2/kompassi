@@ -1397,6 +1397,17 @@ const translations: Translations = {
               "Antal minuter från beställningen efter vilka en obetald beställning avbokas automatiskt och dess biljetter återgår till kvoten. Standardvärdet är 5040 (84 timmar, eller 3½ dygn). Ange 0 för att helt stänga av automatisk avbokning av obetalda beställningar — observera att deras biljetter då förblir reserverade på obestämd tid.",
           },
         },
+        paytrailSecret: {
+          title: "Paytrail-hemlighet",
+          appliesToAll: (organizationName: string) =>
+            `Gäller alla evenemang som tillhör ${organizationName}. Ändringen påverkar biljettförsäljningen, återbetalningarna och medlemsavgifterna för alla organisationens evenemang.`,
+          isSet: "Angiven",
+          isNotSet: "Inte angiven",
+          inputLabel: "Ny hemlighet",
+          submit: "Spara hemlighet",
+          testMerchant:
+            "Organisationen använder Paytrails offentliga testhandlare, så inga riktiga betalningar kan tas emot och hemligheten kan inte ändras här. Kontakta Kompassis support för att ange ert handlar-ID hos Paytrail.",
+        },
       },
       messages: {
         orderCreated: (
@@ -1423,6 +1434,46 @@ const translations: Translations = {
             De biljetter som beställningen har rätt till kunde inte reserveras,
             så ingenting ändrades. Ladda om sidan och försök igen; om detta
             upprepas, kontrollera kvoterna för produkterna i beställningen.
+          </>
+        ),
+        paytrailSecretUpdated: (
+          <>
+            Paytrail-hemligheten uppdaterades. Biljettförsäljningen börjar
+            använda den inom 5 minuter.
+          </>
+        ),
+        paytrailSecretRefused: (
+          <>
+            Paytrail godkände inte den här hemligheten för ditt handlar-ID.
+            Kontrollera att du kopierade hela hemligheten. Om den är korrekt,
+            kontakta Kompassis support.
+          </>
+        ),
+        paytrailUnreachable: (
+          <>
+            Det gick inte att nå Paytrail. Ingenting sparades. Försök igen om
+            några minuter.
+          </>
+        ),
+        paymentsNotConfigured: (
+          <>
+            Betalningar har inte konfigurerats för den här organisationen.
+            Kontakta Kompassis support.
+          </>
+        ),
+        invalidPaytrailSecretInput: (
+          <>
+            Hemligheten måste vara 1–255 tecken lång och får inte innehålla
+            mellanslag.
+          </>
+        ),
+        paytrailSecretUnknownError: (
+          <>Hemligheten kunde inte uppdateras. Kontakta Kompassis support.</>
+        ),
+        paytrailTestMerchant: (
+          <>
+            Organisationen använder Paytrails offentliga testhandlare. Kontakta
+            Kompassis support för att ange ert handlar-ID.
           </>
         ),
       },
