@@ -25,6 +25,7 @@ Exit codes: 0 accepted, 1 refused (401), 2 any other error, including usage erro
 import argparse
 import getpass
 import hmac
+import math
 import sys
 import threading
 import urllib.error
@@ -39,6 +40,19 @@ TEST_MERCHANT_SECRET = "SAIPPUAKAUPPIAS"
 # Paytrail has a single API host; test merchants use the same one.
 DEFAULT_BASE_URL = "https://services.paytrail.com"
 PATH = "/merchants/payment-providers"
+
+
+class NoRedirects(urllib.request.HTTPRedirectHandler):
+    """
+    Never follow redirects: the signed headers must not go to another host, and a redirect target's
+    200 must not read as Paytrail accepting the credentials. A redirect then surfaces as an HTTPError.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(NoRedirects)
 
 
 def hmac_payload(headers: dict[str, str], body: str) -> str:
@@ -87,6 +101,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if not (math.isfinite(args.timeout) and 0 < args.timeout <= threading.TIMEOUT_MAX):
+        parser.error("--timeout must be a positive number of seconds")
+
     if args.wrong_secret and not args.test_merchant:
         parser.error("--wrong-secret only works with --test-merchant")
 
@@ -123,7 +140,7 @@ def main() -> int:
 
     def fetch() -> tuple[int, str, dict[str, str]]:
         try:
-            with urllib.request.urlopen(request, timeout=args.timeout) as response:
+            with OPENER.open(request, timeout=args.timeout) as response:
                 return (
                     response.status,
                     response.read().decode(),

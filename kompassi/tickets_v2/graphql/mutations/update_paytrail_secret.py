@@ -20,6 +20,7 @@ from ...providers.paytrail import (
 from ..errors import (
     INVALID_PAYTRAIL_SECRET_INPUT,
     PAYMENTS_NOT_CONFIGURED,
+    PAYTRAIL_MERCHANT_CHANGED,
     PAYTRAIL_SECRET_REFUSED,
     PAYTRAIL_TEST_MERCHANT,
     PAYTRAIL_UNREACHABLE,
@@ -133,7 +134,7 @@ class UpdatePaytrailSecret(graphene.Mutation):
                 # so the secret was checked against the wrong merchant.
                 raise GraphQLError(
                     "The merchant ID changed while the secret was being checked. Nothing was saved. Try again.",
-                    extensions={"code": PAYTRAIL_SECRET_REFUSED},
+                    extensions={"code": PAYTRAIL_MERCHANT_CHANGED},
                 )
 
             meta.checkout_password = secret

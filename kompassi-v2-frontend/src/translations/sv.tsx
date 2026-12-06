@@ -1478,6 +1478,12 @@ const translations: Translations = {
             support.
           </>
         ),
+        paytrailMerchantChanged: (
+          <>
+            Handlar-ID:t ändrades medan nyckeln kontrollerades. Ingenting
+            sparades. Försök igen.
+          </>
+        ),
         paytrailTestMerchant: (
           <>
             Organisationen använder Paytrails offentliga testhandlare. Kontakta

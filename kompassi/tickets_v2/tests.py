@@ -2813,7 +2813,7 @@ def test_update_paytrail_secret_refused_if_merchant_changes_during_check(paytrai
     with mock.patch(CHECK_CREDENTIALS_PATH, side_effect=support_changes_merchant):
         result = _update_secret(s.admin_y, s.event_y.slug)
 
-    assert _error_code(result) == "PAYTRAIL_SECRET_REFUSED"
+    assert _error_code(result) == "PAYTRAIL_MERCHANT_CHANGED"
     assert _stored_secret(s.org_y) == OLD_PAYTRAIL_SECRET
 
 

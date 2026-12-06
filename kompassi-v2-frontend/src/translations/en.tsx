@@ -1493,6 +1493,12 @@ const translations = {
         paytrailSecretUnknownError: (
           <>The secret key could not be updated. Contact Kompassi support.</>
         ),
+        paytrailMerchantChanged: (
+          <>
+            The merchant ID was changed while the key was being checked. Nothing
+            was saved. Try again.
+          </>
+        ),
         paytrailTestMerchant: (
           <>
             This organization uses Paytrail&apos;s public test merchant. Contact

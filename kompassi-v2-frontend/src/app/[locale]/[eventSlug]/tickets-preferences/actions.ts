@@ -71,6 +71,7 @@ const paytrailSecretErrorByCode: Record<string, string> = {
   PAYMENTS_NOT_CONFIGURED: "paymentsNotConfigured",
   INVALID_PAYTRAIL_SECRET_INPUT: "invalidPaytrailSecretInput",
   PAYTRAIL_TEST_MERCHANT: "paytrailTestMerchant",
+  PAYTRAIL_MERCHANT_CHANGED: "paytrailMerchantChanged",
 };
 
 /// forbidden(), notFound() and redirect() inside getClient() throw Next.js

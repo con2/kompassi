@@ -1486,6 +1486,12 @@ const translations: Translations = {
             Salaista avainta ei voitu päivittää. Ota yhteyttä Kompassin tukeen.
           </>
         ),
+        paytrailMerchantChanged: (
+          <>
+            Kauppiastunnus vaihtui avaimen tarkistuksen aikana. Mitään ei
+            tallennettu. Yritä uudelleen.
+          </>
+        ),
         paytrailTestMerchant: (
           <>
             Organisaatio käyttää Paytrailin julkista testikauppiasta. Ota
