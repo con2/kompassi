@@ -56,7 +56,7 @@ export async function updateTicketsPreferences(
 const updatePaytrailSecretMutation = graphql(`
   mutation UpdatePaytrailSecret($input: UpdatePaytrailSecretInput!) {
     updatePaytrailSecret(input: $input) {
-      paymentSettings {
+      paytrailSettings {
         isSecretSet
       }
     }

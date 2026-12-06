@@ -2391,7 +2391,7 @@ def test_receipt_is_marked_failed_after_last_attempt(cancellation_event: Event, 
 PAYTRAIL_SECRET_MUTATION = """
   mutation UpdatePaytrailSecret($input: UpdatePaytrailSecretInput!) {
     updatePaytrailSecret(input: $input) {
-      paymentSettings {
+      paytrailSettings {
         organizationName
         isSecretSet
       }
@@ -2399,11 +2399,11 @@ PAYTRAIL_SECRET_MUTATION = """
   }
 """
 
-PAYMENT_SETTINGS_QUERY = """
-  query PaymentSettings($eventSlug: String!) {
+PAYTRAIL_SETTINGS_QUERY = """
+  query PaytrailSettings($eventSlug: String!) {
     event(slug: $eventSlug) {
       tickets {
-        paymentSettings {
+        paytrailSettings {
           organizationName
           organizationNameGenitive
           isSecretSet
@@ -2436,7 +2436,7 @@ def _make_tickets_event(slug: str, organization):
         end_time=timezone.now() + timedelta(days=1),
     )
     (admin_group,) = TicketsV2EventMeta.get_or_create_groups(event, ["admins"])
-    meta = TicketsV2EventMeta.objects.create(event=event, admin_group=admin_group)
+    meta = TicketsV2EventMeta.objects.create(event=event, admin_group=admin_group, provider=PaymentProvider.PAYTRAIL)
     meta.ensure_partitions()
     Entry.ensure_partitions()
     return event, meta
@@ -2493,9 +2493,9 @@ def _update_secret(user, event_slug: str, secret: str = NEW_PAYTRAIL_SECRET):
     )
 
 
-def _query_payment_settings(user, event_slug: str):
+def _query_paytrail_settings(user, event_slug: str):
     return schema.execute(
-        PAYMENT_SETTINGS_QUERY,
+        PAYTRAIL_SETTINGS_QUERY,
         None,
         _paytrail_graphql_request(user),
         variable_values=dict(eventSlug=event_slug),
@@ -2531,7 +2531,7 @@ def test_update_paytrail_secret_allowed_for_own_organization(paytrail_secret_set
 
     assert not result.errors
     assert result.data == {
-        "updatePaytrailSecret": {"paymentSettings": {"organizationName": s.org_y.name, "isSecretSet": True}}
+        "updatePaytrailSecret": {"paytrailSettings": {"organizationName": s.org_y.name, "isSecretSet": True}}
     }
     check.assert_called_once_with("123456", NEW_PAYTRAIL_SECRET)
 
@@ -2664,15 +2664,15 @@ def test_update_paytrail_secret_accepts_255_characters(paytrail_secret_setup):
     assert _stored_secret(s.org_y) == "x" * 255
 
 
-def test_payment_settings_query(paytrail_secret_setup):
+def test_paytrail_settings_query(paytrail_secret_setup):
     s = paytrail_secret_setup
 
-    result = _query_payment_settings(s.admin_y, s.event_y.slug)
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
     assert result.data == {
         "event": {
             "tickets": {
-                "paymentSettings": {
+                "paytrailSettings": {
                     "organizationName": s.org_y.name,
                     "organizationNameGenitive": s.org_y.name_genitive,
                     "isSecretSet": True,
@@ -2684,21 +2684,21 @@ def test_payment_settings_query(paytrail_secret_setup):
     assert OLD_PAYTRAIL_SECRET not in json.dumps(result.data)
 
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).update(checkout_password="")
-    result = _query_payment_settings(s.admin_y, s.event_y.slug)
-    assert result.data["event"]["tickets"]["paymentSettings"]["isSecretSet"] is False
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
+    assert result.data["event"]["tickets"]["paytrailSettings"]["isSecretSet"] is False
 
     # no payments row: null
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).delete()
-    result = _query_payment_settings(s.admin_y, s.event_y.slug)
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
-    assert result.data["event"]["tickets"]["paymentSettings"] is None
+    assert result.data["event"]["tickets"]["paytrailSettings"] is None
 
 
-def test_payment_settings_query_denied_for_other_organization(paytrail_secret_setup):
+def test_paytrail_settings_query_denied_for_other_organization(paytrail_secret_setup):
     s = paytrail_secret_setup
 
     for user in (s.admin_z, None):
-        result = _query_payment_settings(user, s.event_y.slug)
+        result = _query_paytrail_settings(user, s.event_y.slug)
         assert _error_code(result) == "CBAC_PERMISSION_DENIED"
 
 
@@ -2711,7 +2711,7 @@ def test_no_graphql_field_exposes_paytrail_secret():
         if isinstance(graphene_type, type) and issubclass(graphene_type, DjangoObjectType):
             assert graphene_type._meta.model is not PaymentsOrganizationMeta
 
-    payment_settings = schema.graphql_schema.type_map["PaymentSettingsType"]
+    payment_settings = schema.graphql_schema.type_map["PaytrailSettingsType"]
     assert set(payment_settings.fields) == {
         "organizationName",
         "organizationNameGenitive",
@@ -2721,7 +2721,7 @@ def test_no_graphql_field_exposes_paytrail_secret():
 
     # the secret is only ever an input
     mutation_result = schema.graphql_schema.type_map["UpdatePaytrailSecret"]
-    assert set(mutation_result.fields) == {"paymentSettings"}
+    assert set(mutation_result.fields) == {"paytrailSettings"}
 
 
 def test_check_paytrail_credentials_signs_request():
@@ -2787,9 +2787,9 @@ def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup,
     settings.DEBUG = False
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).update(**META_DEFAULTS)
 
-    result = _query_payment_settings(s.admin_y, s.event_y.slug)
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
-    assert result.data["event"]["tickets"]["paymentSettings"]["canUpdateSecretKey"] is False
+    assert result.data["event"]["tickets"]["paytrailSettings"]["canUpdateSecretKey"] is False
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
         result = _update_secret(s.admin_y, s.event_y.slug, NEW_PAYTRAIL_SECRET)
@@ -2800,8 +2800,8 @@ def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup,
 
     # in development the test merchant is the norm and is not flagged
     settings.DEBUG = True
-    result = _query_payment_settings(s.admin_y, s.event_y.slug)
-    assert result.data["event"]["tickets"]["paymentSettings"]["canUpdateSecretKey"] is True
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
+    assert result.data["event"]["tickets"]["paytrailSettings"]["canUpdateSecretKey"] is True
 
 
 def test_update_paytrail_secret_refused_if_merchant_changes_during_check(paytrail_secret_setup):
@@ -2814,4 +2814,20 @@ def test_update_paytrail_secret_refused_if_merchant_changes_during_check(paytrai
         result = _update_secret(s.admin_y, s.event_y.slug)
 
     assert _error_code(result) == "PAYTRAIL_SECRET_REFUSED"
+    assert _stored_secret(s.org_y) == OLD_PAYTRAIL_SECRET
+
+
+def test_paytrail_settings_only_for_paytrail_events(paytrail_secret_setup):
+    s = paytrail_secret_setup
+    TicketsV2EventMeta.objects.filter(event=s.event_y).update(provider=PaymentProvider.NONE)
+
+    result = _query_paytrail_settings(s.admin_y, s.event_y.slug)
+    assert not result.errors
+    assert result.data["event"]["tickets"]["paytrailSettings"] is None
+
+    with mock.patch(CHECK_CREDENTIALS_PATH) as check:
+        result = _update_secret(s.admin_y, s.event_y.slug)
+
+    assert _error_code(result) == "PAYMENTS_NOT_CONFIGURED"
+    check.assert_not_called()
     assert _stored_secret(s.org_y) == OLD_PAYTRAIL_SECRET

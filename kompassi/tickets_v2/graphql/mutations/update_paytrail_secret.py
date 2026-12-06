@@ -10,6 +10,7 @@ from kompassi.core.models.event import Event
 from kompassi.event_log_v2.utils.emit import emit
 from kompassi.payments.models import PaymentsOrganizationMeta
 
+from ...models.meta import TicketsV2EventMeta
 from ...providers.paytrail import (
     InvalidPaytrailSecret,
     PaytrailCheckFailed,
@@ -23,7 +24,7 @@ from ..errors import (
     PAYTRAIL_TEST_MERCHANT,
     PAYTRAIL_UNREACHABLE,
 )
-from ..payment_settings import PaymentSettingsType, can_update_secret_key
+from ..paytrail_settings import PaytrailSettingsType, can_update_secret_key, get_paytrail_settings
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ class UpdatePaytrailSecret(graphene.Mutation):
     class Arguments:
         input = UpdatePaytrailSecretInput(required=True)
 
-    payment_settings = graphene.Field(PaymentSettingsType)
+    paytrail_settings = graphene.Field(PaytrailSettingsType)
 
     # NOTE: not @transaction.atomic: only the save and emit below are in a transaction,
     # so that no transaction stays open during the call to Paytrail.
@@ -85,10 +86,12 @@ class UpdatePaytrailSecret(graphene.Mutation):
             field="checkout_password",
         )
 
-        meta = organization.payments_organization_meta
+        tickets_meta = TicketsV2EventMeta.objects.filter(event=event).first()
+        meta = get_paytrail_settings(tickets_meta) if tickets_meta else None
         if meta is None:
             raise GraphQLError(
-                "Payments are not set up for this organization. Contact Kompassi support.",
+                "This event does not take payments through Paytrail, or the organization has no Paytrail "
+                "credentials. Contact Kompassi support.",
                 extensions={"code": PAYMENTS_NOT_CONFIGURED},
             )
 
@@ -144,4 +147,4 @@ class UpdatePaytrailSecret(graphene.Mutation):
                 event=event.slug,
             )
 
-        return UpdatePaytrailSecret(payment_settings=meta)  # type: ignore
+        return UpdatePaytrailSecret(paytrail_settings=meta)  # type: ignore

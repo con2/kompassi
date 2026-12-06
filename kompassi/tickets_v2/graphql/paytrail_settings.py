@@ -4,6 +4,19 @@ from django.conf import settings
 from kompassi.payments.models import PaymentsOrganizationMeta
 from kompassi.payments.models.payments_organization_meta import META_DEFAULTS
 
+from ..models.meta import TicketsV2EventMeta
+from ..optimized_server.models.enums import PaymentProvider
+
+
+def get_paytrail_settings(tickets_meta: TicketsV2EventMeta) -> PaymentsOrganizationMeta | None:
+    """
+    The organization's Paytrail credentials, if this event takes payments through Paytrail.
+    None for events with another (or no) payment provider, and for organizations without credentials.
+    """
+    if tickets_meta.provider != PaymentProvider.PAYTRAIL:
+        return None
+    return tickets_meta.event.organization.payments_organization_meta
+
 
 def can_update_secret_key(meta: PaymentsOrganizationMeta) -> bool:
     """
@@ -16,12 +29,12 @@ def can_update_secret_key(meta: PaymentsOrganizationMeta) -> bool:
     return settings.DEBUG or meta.checkout_merchant != META_DEFAULTS["checkout_merchant"]
 
 
-class PaymentSettingsType(graphene.ObjectType):
+class PaytrailSettingsType(graphene.ObjectType):
     """
-    What event admins may see of the organization's payment settings.
+    What event admins may see of the organization's Paytrail settings.
 
     NOTE: Deliberately not a DjangoObjectType and deliberately without the merchant ID.
-    The Paytrail secret is write-only: it must never be added as a field of any output type.
+    The Paytrail secret key is write-only: it must never be added as a field of any output type.
     """
 
     organization_name = graphene.NonNull(
