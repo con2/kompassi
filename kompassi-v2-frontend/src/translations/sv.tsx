@@ -1404,6 +1404,8 @@ const translations: Translations = {
             _organizationNameGenitive: string,
           ) =>
             `Gäller alla evenemang som tillhör ${organizationName}. Ändringen påverkar biljettförsäljningen, återbetalningarna och medlemsavgifterna för alla organisationens evenemang.`,
+          notes:
+            "Den nya nyckeln sparas bara om Paytrail godkänner den. Endast Kompassis support kan ändra handlar-ID:t.",
           isSet: "Angiven",
           isNotSet: "Inte angiven",
           inputLabel: "Ny hemlig nyckel",

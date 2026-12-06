@@ -188,6 +188,7 @@ export default async function TicketsPreferencesPage(props: Props) {
                   tickets.paymentSettings.organizationNameGenitive,
                 )}
               </p>
+              <p className="text-muted small">{t.paytrailSecret.notes}</p>
               {tickets.paymentSettings.isTestMerchant ? (
                 <p>{t.paytrailSecret.testMerchant}</p>
               ) : (

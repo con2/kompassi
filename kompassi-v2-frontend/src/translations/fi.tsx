@@ -1414,6 +1414,8 @@ const translations: Translations = {
             organizationNameGenitive: string,
           ) =>
             `Koskee kaikkia ${organizationNameGenitive || `organisaation ${organizationName}`} tapahtumia. Muutos vaikuttaa kaikkien organisaation tapahtumien lipunmyyntiin, hyvityksiin ja jäsenmaksuihin.`,
+          notes:
+            "Uusi avain tallennetaan vain, jos Paytrail hyväksyy sen. Kauppiastunnusta voi vaihtaa vain Kompassin tuki.",
           isSet: "Asetettu",
           isNotSet: "Ei asetettu",
           inputLabel: "Uusi salainen avain",

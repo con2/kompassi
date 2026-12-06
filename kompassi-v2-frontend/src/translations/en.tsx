@@ -1428,6 +1428,8 @@ const translations = {
             _organizationNameGenitive: string,
           ) =>
             `Applies to all events of ${organizationName}. Changing it affects ticket sales, refunds and membership fees of every event of the organization.`,
+          notes:
+            "The new key is saved only if Paytrail accepts it. Only Kompassi support can change the merchant ID.",
           isSet: "Set",
           isNotSet: "Not set",
           inputLabel: "New secret key",
