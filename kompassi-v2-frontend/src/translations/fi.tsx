@@ -1408,15 +1408,15 @@ const translations: Translations = {
           },
         },
         paytrailSecret: {
-          title: "Paytrail-salaisuus",
+          title: "Paytrailin salainen avain",
           appliesToAll: (organizationName: string) =>
             `Koskee kaikkia organisaation ${organizationName} tapahtumia. Muutos vaikuttaa kaikkien organisaation tapahtumien lipunmyyntiin, hyvityksiin ja jäsenmaksuihin.`,
           isSet: "Asetettu",
           isNotSet: "Ei asetettu",
-          inputLabel: "Uusi salaisuus",
-          submit: "Tallenna salaisuus",
+          inputLabel: "Uusi salainen avain",
+          submit: "Tallenna salainen avain",
           testMerchant:
-            "Organisaatio käyttää Paytrailin julkista testikauppiasta, joten oikeita maksuja ei voi ottaa vastaan eikä salaisuutta voi vaihtaa täällä. Ota yhteyttä Kompassin tukeen Paytrail-kauppiastunnuksen asettamiseksi.",
+            "Organisaatio käyttää Paytrailin julkista testikauppiasta, joten oikeita maksuja ei voi ottaa vastaan eikä salaista avainta voi vaihtaa täällä. Ota yhteyttä Kompassin tukeen Paytrailin kauppiastunnuksen asettamiseksi.",
         },
       },
       messages: {
@@ -1447,15 +1447,15 @@ const translations: Translations = {
         ),
         paytrailSecretUpdated: (
           <>
-            Paytrail-salaisuus päivitettiin. Lipunmyynti ottaa sen käyttöön 5
-            minuutin kuluessa.
+            Paytrailin salainen avain päivitettiin. Lipunmyynti ottaa sen
+            käyttöön 5 minuutin kuluessa.
           </>
         ),
         paytrailSecretRefused: (
           <>
-            Paytrail ei hyväksynyt tätä salaisuutta kauppiastunnuksellesi.
-            Tarkista, että kopioit koko salaisuuden. Jos se on oikein, ota
-            yhteyttä Kompassin tukeen.
+            Paytrail ei hyväksynyt tätä salaista avainta kauppiastunnuksellesi.
+            Tarkista, että kopioit koko avaimen. Jos se on oikein, ota yhteyttä
+            Kompassin tukeen.
           </>
         ),
         paytrailUnreachable: (
@@ -1472,12 +1472,14 @@ const translations: Translations = {
         ),
         invalidPaytrailSecretInput: (
           <>
-            Salaisuuden tulee olla 1–255 merkkiä pitkä eikä se saa sisältää
+            Salaisen avaimen tulee olla 1–255 merkkiä pitkä eikä se saa sisältää
             välilyöntejä.
           </>
         ),
         paytrailSecretUnknownError: (
-          <>Salaisuutta ei voitu päivittää. Ota yhteyttä Kompassin tukeen.</>
+          <>
+            Salaista avainta ei voitu päivittää. Ota yhteyttä Kompassin tukeen.
+          </>
         ),
         paytrailTestMerchant: (
           <>

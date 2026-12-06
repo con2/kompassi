@@ -1398,15 +1398,15 @@ const translations: Translations = {
           },
         },
         paytrailSecret: {
-          title: "Paytrail-hemlighet",
+          title: "Paytrails hemliga nyckel",
           appliesToAll: (organizationName: string) =>
             `Gäller alla evenemang som tillhör ${organizationName}. Ändringen påverkar biljettförsäljningen, återbetalningarna och medlemsavgifterna för alla organisationens evenemang.`,
           isSet: "Angiven",
           isNotSet: "Inte angiven",
-          inputLabel: "Ny hemlighet",
-          submit: "Spara hemlighet",
+          inputLabel: "Ny hemlig nyckel",
+          submit: "Spara hemlig nyckel",
           testMerchant:
-            "Organisationen använder Paytrails offentliga testhandlare, så inga riktiga betalningar kan tas emot och hemligheten kan inte ändras här. Kontakta Kompassis support för att ange ert handlar-ID hos Paytrail.",
+            "Organisationen använder Paytrails offentliga testhandlare, så inga riktiga betalningar kan tas emot och den hemliga nyckeln kan inte ändras här. Kontakta Kompassis support för att ange ert handlar-ID hos Paytrail.",
         },
       },
       messages: {
@@ -1438,14 +1438,14 @@ const translations: Translations = {
         ),
         paytrailSecretUpdated: (
           <>
-            Paytrail-hemligheten uppdaterades. Biljettförsäljningen börjar
+            Paytrails hemliga nyckel uppdaterades. Biljettförsäljningen börjar
             använda den inom 5 minuter.
           </>
         ),
         paytrailSecretRefused: (
           <>
-            Paytrail godkände inte den här hemligheten för ditt handlar-ID.
-            Kontrollera att du kopierade hela hemligheten. Om den är korrekt,
+            Paytrail godkände inte den här hemliga nyckeln för ditt handlar-ID.
+            Kontrollera att du kopierade hela nyckeln. Om den är korrekt,
             kontakta Kompassis support.
           </>
         ),
@@ -1463,12 +1463,15 @@ const translations: Translations = {
         ),
         invalidPaytrailSecretInput: (
           <>
-            Hemligheten måste vara 1–255 tecken lång och får inte innehålla
-            mellanslag.
+            Den hemliga nyckeln måste vara 1–255 tecken lång och får inte
+            innehålla mellanslag.
           </>
         ),
         paytrailSecretUnknownError: (
-          <>Hemligheten kunde inte uppdateras. Kontakta Kompassis support.</>
+          <>
+            Den hemliga nyckeln kunde inte uppdateras. Kontakta Kompassis
+            support.
+          </>
         ),
         paytrailTestMerchant: (
           <>

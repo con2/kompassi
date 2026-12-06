@@ -1422,15 +1422,15 @@ const translations = {
           },
         },
         paytrailSecret: {
-          title: "Paytrail secret",
+          title: "Paytrail secret key",
           appliesToAll: (organizationName: string) =>
             `Applies to all events of ${organizationName}. Changing it affects ticket sales, refunds and membership fees of every event of the organization.`,
           isSet: "Set",
           isNotSet: "Not set",
-          inputLabel: "New secret",
-          submit: "Save secret",
+          inputLabel: "New secret key",
+          submit: "Save secret key",
           testMerchant:
-            "This organization uses Paytrail's public test merchant, so no real payments can be taken and the secret cannot be changed here. Contact Kompassi support to set your Paytrail merchant ID.",
+            "This organization uses Paytrail's public test merchant, so no real payments can be taken and the secret key cannot be changed here. Contact Kompassi support to set your Paytrail merchant ID.",
         },
       },
       messages: {
@@ -1459,15 +1459,15 @@ const translations = {
         ),
         paytrailSecretUpdated: (
           <>
-            The Paytrail secret was updated. Ticket sales use it within 5
+            The Paytrail secret key was updated. Ticket sales use it within 5
             minutes.
           </>
         ),
         paytrailSecretRefused: (
           <>
-            Paytrail did not accept this secret for your merchant ID. Check that
-            you copied the whole secret. If it is correct, contact Kompassi
-            support.
+            Paytrail did not accept this secret key for your merchant ID. Check
+            that you copied the whole secret key. If it is correct, contact
+            Kompassi support.
           </>
         ),
         paytrailUnreachable: (
@@ -1483,10 +1483,10 @@ const translations = {
           </>
         ),
         invalidPaytrailSecretInput: (
-          <>The secret must be 1-255 characters with no spaces.</>
+          <>The secret key must be 1-255 characters with no spaces.</>
         ),
         paytrailSecretUnknownError: (
-          <>The secret could not be updated. Contact Kompassi support.</>
+          <>The secret key could not be updated. Contact Kompassi support.</>
         ),
         paytrailTestMerchant: (
           <>
