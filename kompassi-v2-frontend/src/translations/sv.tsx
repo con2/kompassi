@@ -1399,7 +1399,10 @@ const translations: Translations = {
         },
         paytrailSecret: {
           title: "Paytrails hemliga nyckel",
-          appliesToAll: (organizationName: string) =>
+          appliesToAll: (
+            organizationName: string,
+            _organizationNameGenitive: string,
+          ) =>
             `Gäller alla evenemang som tillhör ${organizationName}. Ändringen påverkar biljettförsäljningen, återbetalningarna och medlemsavgifterna för alla organisationens evenemang.`,
           isSet: "Angiven",
           isNotSet: "Inte angiven",

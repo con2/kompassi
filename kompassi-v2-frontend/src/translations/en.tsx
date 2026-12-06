@@ -1423,7 +1423,10 @@ const translations = {
         },
         paytrailSecret: {
           title: "Paytrail secret key",
-          appliesToAll: (organizationName: string) =>
+          appliesToAll: (
+            organizationName: string,
+            _organizationNameGenitive: string,
+          ) =>
             `Applies to all events of ${organizationName}. Changing it affects ticket sales, refunds and membership fees of every event of the organization.`,
           isSet: "Set",
           isNotSet: "Not set",

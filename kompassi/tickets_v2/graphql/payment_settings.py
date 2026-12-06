@@ -25,6 +25,13 @@ class PaymentSettingsType(graphene.ObjectType):
         graphene.String,
         description="Name of the organization the payment settings (shared by all its events) belong to.",
     )
+    organization_name_genitive = graphene.NonNull(
+        graphene.String,
+        description=(
+            "The organization's name in the Finnish genitive (eg. 'Cosmocon ry:n'), "
+            "for Finnish UI text. Empty if not set."
+        ),
+    )
     is_secret_set = graphene.NonNull(
         graphene.Boolean,
         description="Whether a Paytrail secret is stored. The secret itself can only be written, never read.",
@@ -40,6 +47,10 @@ class PaymentSettingsType(graphene.ObjectType):
     @staticmethod
     def resolve_organization_name(meta: PaymentsOrganizationMeta, info):
         return meta.organization.name
+
+    @staticmethod
+    def resolve_organization_name_genitive(meta: PaymentsOrganizationMeta, info):
+        return meta.organization.name_genitive
 
     @staticmethod
     def resolve_is_secret_set(meta: PaymentsOrganizationMeta, info):

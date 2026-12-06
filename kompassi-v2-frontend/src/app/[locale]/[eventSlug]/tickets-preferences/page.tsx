@@ -24,6 +24,7 @@ const query = graphql(`
         provider
         paymentSettings {
           organizationName
+          organizationNameGenitive
           isSecretSet
           isTestMerchant
         }
@@ -184,6 +185,7 @@ export default async function TicketsPreferencesPage(props: Props) {
               <p>
                 {t.paytrailSecret.appliesToAll(
                   tickets.paymentSettings.organizationName,
+                  tickets.paymentSettings.organizationNameGenitive,
                 )}
               </p>
               {tickets.paymentSettings.isTestMerchant ? (

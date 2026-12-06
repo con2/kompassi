@@ -2405,6 +2405,7 @@ PAYMENT_SETTINGS_QUERY = """
       tickets {
         paymentSettings {
           organizationName
+          organizationNameGenitive
           isSecretSet
           isTestMerchant
         }
@@ -2671,7 +2672,12 @@ def test_payment_settings_query(paytrail_secret_setup):
     assert result.data == {
         "event": {
             "tickets": {
-                "paymentSettings": {"organizationName": s.org_y.name, "isSecretSet": True, "isTestMerchant": False}
+                "paymentSettings": {
+                    "organizationName": s.org_y.name,
+                    "organizationNameGenitive": s.org_y.name_genitive,
+                    "isSecretSet": True,
+                    "isTestMerchant": False,
+                }
             }
         }
     }
@@ -2706,7 +2712,12 @@ def test_no_graphql_field_exposes_paytrail_secret():
             assert graphene_type._meta.model is not PaymentsOrganizationMeta
 
     payment_settings = schema.graphql_schema.type_map["PaymentSettingsType"]
-    assert set(payment_settings.fields) == {"organizationName", "isSecretSet", "isTestMerchant"}
+    assert set(payment_settings.fields) == {
+        "organizationName",
+        "organizationNameGenitive",
+        "isSecretSet",
+        "isTestMerchant",
+    }
 
     # the secret is only ever an input
     mutation_result = schema.graphql_schema.type_map["UpdatePaytrailSecret"]

@@ -1409,8 +1409,11 @@ const translations: Translations = {
         },
         paytrailSecret: {
           title: "Paytrailin salainen avain",
-          appliesToAll: (organizationName: string) =>
-            `Koskee kaikkia organisaation ${organizationName} tapahtumia. Muutos vaikuttaa kaikkien organisaation tapahtumien lipunmyyntiin, hyvityksiin ja jäsenmaksuihin.`,
+          appliesToAll: (
+            organizationName: string,
+            organizationNameGenitive: string,
+          ) =>
+            `Koskee kaikkia ${organizationNameGenitive || `organisaation ${organizationName}`} tapahtumia. Muutos vaikuttaa kaikkien organisaation tapahtumien lipunmyyntiin, hyvityksiin ja jäsenmaksuihin.`,
           isSet: "Asetettu",
           isNotSet: "Ei asetettu",
           inputLabel: "Uusi salainen avain",
