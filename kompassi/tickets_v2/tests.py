@@ -5,17 +5,29 @@ from decimal import Decimal
 from functools import cached_property
 from types import SimpleNamespace
 from typing import Any, Literal
+from unittest import mock
 from uuid import UUID, uuid4
 
 import pydantic
 import pytest
 import requests
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.core import mail
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 from django.utils import timezone
+from graphene_django import DjangoObjectType
 
+from kompassi.access.models.cbac_entry import CBACEntry
 from kompassi.core.models.enums import ProgramRoleRetentionPolicy
 from kompassi.core.models.event import Event
+from kompassi.core.models.organization import Organization
+from kompassi.core.models.venue import Venue
+from kompassi.event_log_v2.models.entry import Entry
+from kompassi.graphql_api.schema import schema
+from kompassi.payments.models import PaymentsOrganizationMeta
+from kompassi.payments.models.payments_organization_meta import META_DEFAULTS
+from kompassi.tickets_v2.graphql.mutations import update_paytrail_secret as update_paytrail_secret_module
 from kompassi.tickets_v2.graphql.mutations.confirm_order_cancellation import ConfirmOrderCancellation
 from kompassi.tickets_v2.graphql.mutations.request_order_cancellation import RequestOrderCancellation
 from kompassi.tickets_v2.models.meta import (
@@ -46,6 +58,7 @@ from kompassi.tickets_v2.optimized_server.providers.paytrail import PaymentCallb
 from kompassi.tickets_v2.optimized_server.utils.formatting import format_vat_rate
 from kompassi.tickets_v2.optimized_server.utils.paytrail_hmac import calculate_hmac
 from kompassi.tickets_v2.optimized_server.utils.uuid7 import uuid7
+from kompassi.tickets_v2.providers import paytrail
 from kompassi.tickets_v2.reports.vat_by_month import VatByMonth
 from kompassi.tickets_v2.utils.create_order import create_order
 
@@ -2393,6 +2406,7 @@ PAYMENT_SETTINGS_QUERY = """
         paymentSettings {
           organizationName
           isSecretSet
+          isTestMerchant
         }
       }
     }
@@ -2405,18 +2419,12 @@ CHECK_CREDENTIALS_PATH = "kompassi.tickets_v2.graphql.mutations.update_paytrail_
 
 
 def _paytrail_graphql_request(user):
-    from django.contrib.auth.models import AnonymousUser
-    from django.test import RequestFactory
-
     request = RequestFactory().post("/graphql")
     request.user = user if user is not None else AnonymousUser()
     return request
 
 
 def _make_tickets_event(slug: str, organization):
-    from kompassi.core.models.venue import Venue
-    from kompassi.event_log_v2.models.entry import Entry
-
     venue, _ = Venue.get_or_create_dummy()
     event = Event.objects.create(
         name=f"Paytrail secret test event {slug}",
@@ -2434,10 +2442,6 @@ def _make_tickets_event(slug: str, organization):
 
 
 def _make_ticket_admin(meta: TicketsV2EventMeta, event: Event, username: str):
-    from django.contrib.auth import get_user_model
-
-    from kompassi.access.models.cbac_entry import CBACEntry
-
     user = get_user_model().objects.create_user(username=username, password="x")
     meta.admin_group.user_set.add(user)
     CBACEntry.ensure_admin_group_privileges_for_event(event)
@@ -2450,8 +2454,6 @@ def paytrail_secret_setup(db):
     Organisation Y with one event, a user who is a tickets admin of it, and organisation Z
     (also with a payments row and an event and an admin) to try crossing the tenant boundary.
     """
-    from kompassi.core.models.organization import Organization
-    from kompassi.payments.models import PaymentsOrganizationMeta
 
     org_y, _ = Organization.get_or_create_dummy()
     org_z = Organization.objects.create(slug="other-org", name="Other organization")
@@ -2481,7 +2483,6 @@ def paytrail_secret_setup(db):
 
 
 def _update_secret(user, event_slug: str, secret: str = NEW_PAYTRAIL_SECRET):
-    from kompassi.graphql_api.schema import schema
 
     return schema.execute(
         PAYTRAIL_SECRET_MUTATION,
@@ -2491,35 +2492,37 @@ def _update_secret(user, event_slug: str, secret: str = NEW_PAYTRAIL_SECRET):
     )
 
 
+def _query_payment_settings(user, event_slug: str):
+    return schema.execute(
+        PAYMENT_SETTINGS_QUERY,
+        None,
+        _paytrail_graphql_request(user),
+        variable_values=dict(eventSlug=event_slug),
+    )
+
+
 def _error_code(result) -> str:
     assert result.errors
     return result.errors[0].extensions["code"]
 
 
 def _stored_secret(organization) -> str:
-    from kompassi.payments.models import PaymentsOrganizationMeta
 
     return PaymentsOrganizationMeta.objects.get(organization=organization).checkout_password
 
 
 def test_update_paytrail_secret_allowed_for_own_organization(paytrail_secret_setup, monkeypatch):
-    from unittest import mock
-
-    from kompassi.event_log_v2.models.entry import Entry
-    from kompassi.payments.models import PaymentsOrganizationMeta
 
     s = paytrail_secret_setup
     emitted = []
 
-    from kompassi.tickets_v2.graphql.mutations import update_paytrail_secret as mutation_module
-
-    real_emit = mutation_module.emit
+    real_emit = update_paytrail_secret_module.emit
 
     def spy_emit(*args, **kwargs):
         emitted.append((args, kwargs))
         return real_emit(*args, **kwargs)
 
-    monkeypatch.setattr(mutation_module, "emit", spy_emit)
+    monkeypatch.setattr(update_paytrail_secret_module, "emit", spy_emit)
 
     # surrounding whitespace is stripped
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
@@ -2550,8 +2553,6 @@ def test_update_paytrail_secret_allowed_for_own_organization(paytrail_secret_set
 
 
 def test_update_paytrail_secret_works_from_another_event_of_same_organization(paytrail_secret_setup):
-    from unittest import mock
-
     s = paytrail_secret_setup
     event_y2, _meta = _make_tickets_event("paytrail-secret-y2", s.org_y)
 
@@ -2563,8 +2564,6 @@ def test_update_paytrail_secret_works_from_another_event_of_same_organization(pa
 
 
 def test_update_paytrail_secret_denied_for_other_organization(paytrail_secret_setup):
-    from unittest import mock
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
@@ -2577,8 +2576,6 @@ def test_update_paytrail_secret_denied_for_other_organization(paytrail_secret_se
 
 
 def test_update_paytrail_secret_denied_for_anonymous(paytrail_secret_setup):
-    from unittest import mock
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
@@ -2590,10 +2587,6 @@ def test_update_paytrail_secret_denied_for_anonymous(paytrail_secret_setup):
 
 
 def test_update_paytrail_secret_denied_without_grant(paytrail_secret_setup):
-    from unittest import mock
-
-    from django.contrib.auth import get_user_model
-
     s = paytrail_secret_setup
     stranger = get_user_model().objects.create_user(username="stranger", password="x")
 
@@ -2606,8 +2599,6 @@ def test_update_paytrail_secret_denied_without_grant(paytrail_secret_setup):
 
 
 def test_update_paytrail_secret_unknown_event(paytrail_secret_setup):
-    from unittest import mock
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
@@ -2618,9 +2609,6 @@ def test_update_paytrail_secret_unknown_event(paytrail_secret_setup):
 
 
 def test_update_paytrail_secret_not_configured(paytrail_secret_setup):
-    from unittest import mock
-
-    from kompassi.payments.models import PaymentsOrganizationMeta
 
     s = paytrail_secret_setup
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).delete()
@@ -2642,11 +2630,6 @@ def test_update_paytrail_secret_not_configured(paytrail_secret_setup):
     ],
 )
 def test_update_paytrail_secret_refused_when_paytrail_refuses(paytrail_secret_setup, exception_class, code):
-    from unittest import mock
-
-    from kompassi.event_log_v2.models.entry import Entry
-    from kompassi.tickets_v2.providers import paytrail
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH, side_effect=getattr(paytrail, exception_class)("boom")):
@@ -2660,8 +2643,6 @@ def test_update_paytrail_secret_refused_when_paytrail_refuses(paytrail_secret_se
 
 @pytest.mark.parametrize("secret", ["", "   ", "x" * 256, "two words", "tab\tinside"])
 def test_update_paytrail_secret_validation(paytrail_secret_setup, secret):
-    from unittest import mock
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
@@ -2673,8 +2654,6 @@ def test_update_paytrail_secret_validation(paytrail_secret_setup, secret):
 
 
 def test_update_paytrail_secret_accepts_255_characters(paytrail_secret_setup):
-    from unittest import mock
-
     s = paytrail_secret_setup
 
     with mock.patch(CHECK_CREDENTIALS_PATH):
@@ -2685,65 +2664,39 @@ def test_update_paytrail_secret_accepts_255_characters(paytrail_secret_setup):
 
 
 def test_payment_settings_query(paytrail_secret_setup):
-    from kompassi.graphql_api.schema import schema
-    from kompassi.payments.models import PaymentsOrganizationMeta
-
     s = paytrail_secret_setup
 
-    result = schema.execute(
-        PAYMENT_SETTINGS_QUERY,
-        None,
-        _paytrail_graphql_request(s.admin_y),
-        variable_values=dict(eventSlug=s.event_y.slug),
-    )
+    result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
     assert result.data == {
-        "event": {"tickets": {"paymentSettings": {"organizationName": s.org_y.name, "isSecretSet": True}}}
+        "event": {
+            "tickets": {
+                "paymentSettings": {"organizationName": s.org_y.name, "isSecretSet": True, "isTestMerchant": False}
+            }
+        }
     }
     assert OLD_PAYTRAIL_SECRET not in json.dumps(result.data)
 
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).update(checkout_password="")
-    result = schema.execute(
-        PAYMENT_SETTINGS_QUERY,
-        None,
-        _paytrail_graphql_request(s.admin_y),
-        variable_values=dict(eventSlug=s.event_y.slug),
-    )
+    result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert result.data["event"]["tickets"]["paymentSettings"]["isSecretSet"] is False
 
     # no payments row: null
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).delete()
-    result = schema.execute(
-        PAYMENT_SETTINGS_QUERY,
-        None,
-        _paytrail_graphql_request(s.admin_y),
-        variable_values=dict(eventSlug=s.event_y.slug),
-    )
+    result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
     assert result.data["event"]["tickets"]["paymentSettings"] is None
 
 
 def test_payment_settings_query_denied_for_other_organization(paytrail_secret_setup):
-    from kompassi.graphql_api.schema import schema
-
     s = paytrail_secret_setup
 
     for user in (s.admin_z, None):
-        result = schema.execute(
-            PAYMENT_SETTINGS_QUERY,
-            None,
-            _paytrail_graphql_request(user),
-            variable_values=dict(eventSlug=s.event_y.slug),
-        )
-        assert result.errors
-        assert result.errors[0].extensions["code"] == "CBAC_PERMISSION_DENIED"
+        result = _query_payment_settings(user, s.event_y.slug)
+        assert _error_code(result) == "CBAC_PERMISSION_DENIED"
 
 
 def test_no_graphql_field_exposes_paytrail_secret():
-    from graphene_django import DjangoObjectType
-
-    from kompassi.graphql_api.schema import schema
-    from kompassi.payments.models import PaymentsOrganizationMeta
 
     graphene_types = [
         t.graphene_type for t in schema.graphql_schema.type_map.values() if getattr(t, "graphene_type", None)
@@ -2761,16 +2714,12 @@ def test_no_graphql_field_exposes_paytrail_secret():
 
 
 def test_check_paytrail_credentials_signs_request():
-    from unittest import mock
-
-    from kompassi.tickets_v2.providers.paytrail import check_paytrail_credentials
-
     with (
         override_settings(DEBUG=False),
         mock.patch("kompassi.tickets_v2.providers.paytrail.requests.get") as get,
     ):
         get.return_value.status_code = 200
-        check_paytrail_credentials("123456", "s3cret")
+        paytrail.check_paytrail_credentials("123456", "s3cret")
 
     (url,), kwargs = get.call_args
     assert url == "https://services.paytrail.com/merchants/payment-providers"
@@ -2792,10 +2741,6 @@ def test_check_paytrail_credentials_signs_request():
     ],
 )
 def test_check_paytrail_credentials_maps_status_codes(status_code, exception_name):
-    from unittest import mock
-
-    from kompassi.tickets_v2.providers import paytrail
-
     with (
         override_settings(DEBUG=False),
         mock.patch("kompassi.tickets_v2.providers.paytrail.requests.get") as get,
@@ -2808,10 +2753,6 @@ def test_check_paytrail_credentials_maps_status_codes(status_code, exception_nam
 
 @pytest.mark.parametrize("exception", [requests.Timeout, requests.ConnectionError])
 def test_check_paytrail_credentials_network_errors(exception):
-    from unittest import mock
-
-    from kompassi.tickets_v2.providers import paytrail
-
     with (
         override_settings(DEBUG=False),
         mock.patch("kompassi.tickets_v2.providers.paytrail.requests.get", side_effect=exception("x")),
@@ -2821,53 +2762,32 @@ def test_check_paytrail_credentials_network_errors(exception):
 
 
 def test_check_paytrail_credentials_skipped_with_debug():
-    from unittest import mock
-
-    from kompassi.tickets_v2.providers.paytrail import check_paytrail_credentials
-
     with (
         override_settings(DEBUG=True),
         mock.patch("kompassi.tickets_v2.providers.paytrail.requests.get") as get,
     ):
-        check_paytrail_credentials("123456", "s3cret")
+        paytrail.check_paytrail_credentials("123456", "s3cret")
 
     get.assert_not_called()
 
 
 def test_update_paytrail_secret_refused_for_test_merchant(paytrail_secret_setup, settings):
-    from unittest import mock
-
-    from kompassi.graphql_api.schema import schema
-    from kompassi.payments.models import PaymentsOrganizationMeta
-    from kompassi.payments.models.payments_organization_meta import META_DEFAULTS
-
     s = paytrail_secret_setup
     settings.DEBUG = False
     PaymentsOrganizationMeta.objects.filter(organization=s.org_y).update(**META_DEFAULTS)
 
-    result = schema.execute(
-        PAYMENT_SETTINGS_QUERY.replace("isSecretSet", "isSecretSet isTestMerchant"),
-        None,
-        _paytrail_graphql_request(s.admin_y),
-        variable_values=dict(eventSlug=s.event_y.slug),
-    )
+    result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert not result.errors
     assert result.data["event"]["tickets"]["paymentSettings"]["isTestMerchant"] is True
 
     with mock.patch(CHECK_CREDENTIALS_PATH) as check:
         result = _update_secret(s.admin_y, s.event_y.slug, NEW_PAYTRAIL_SECRET)
 
-    assert result.errors
-    assert result.errors[0].extensions["code"] == "PAYTRAIL_TEST_MERCHANT"
+    assert _error_code(result) == "PAYTRAIL_TEST_MERCHANT"
     check.assert_not_called()
     assert _stored_secret(s.org_y) == META_DEFAULTS["checkout_password"]
 
     # in development the test merchant is the norm and is not flagged
     settings.DEBUG = True
-    result = schema.execute(
-        PAYMENT_SETTINGS_QUERY.replace("isSecretSet", "isSecretSet isTestMerchant"),
-        None,
-        _paytrail_graphql_request(s.admin_y),
-        variable_values=dict(eventSlug=s.event_y.slug),
-    )
+    result = _query_payment_settings(s.admin_y, s.event_y.slug)
     assert result.data["event"]["tickets"]["paymentSettings"]["isTestMerchant"] is False
