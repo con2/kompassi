@@ -1407,6 +1407,22 @@ const translations: Translations = {
               "Kuinka monta minuuttia tilauksen tekemisestä maksamaton tilaus perutaan automaattisesti ja sen liput palautuvat kiintiöön. Oletusarvo on 5040 (84 tuntia eli 3½ vuorokautta). Aseta arvoksi 0 poistaaksesi maksamattomien tilausten automaattisen peruutuksen käytöstä kokonaan — huomaa, että niiden liput jäävät tällöin varatuiksi toistaiseksi.",
           },
         },
+        paytrailSecret: {
+          title: "Paytrailin salainen avain",
+          appliesToAll: (
+            organizationName: string,
+            organizationNameGenitive: string,
+          ) =>
+            `Koskee kaikkia ${organizationNameGenitive || `organisaation ${organizationName}`} tapahtumia. Muutos vaikuttaa kaikkien organisaation tapahtumien lipunmyyntiin, hyvityksiin ja jäsenmaksuihin.`,
+          notes:
+            "Uusi avain tallennetaan vain, jos Paytrail hyväksyy sen. Kauppiastunnusta voi vaihtaa vain Kompassin tuki.",
+          isSet: "Asetettu",
+          isNotSet: "Ei asetettu",
+          inputLabel: "Uusi salainen avain",
+          submit: "Tallenna salainen avain",
+          testMerchant:
+            "Organisaatio käyttää Paytrailin julkista testikauppiasta, joten oikeita maksuja ei voi ottaa vastaan eikä salaista avainta voi vaihtaa täällä. Ota yhteyttä Kompassin tukeen Paytrailin kauppiastunnuksen asettamiseksi.",
+        },
       },
       messages: {
         orderCreated: (
@@ -1432,6 +1448,54 @@ const translations: Translations = {
             Tilaukselle kuuluvia lippuja ei saatu varattua, eikä mitään
             muutettu. Lataa sivu uudelleen ja yritä uudelleen; jos tämä toistuu,
             tarkista tilauksen tuotteiden kiintiöt.
+          </>
+        ),
+        paytrailSecretUpdated: (
+          <>
+            Paytrailin salainen avain päivitettiin. Lipunmyynti ottaa sen
+            käyttöön 5 minuutin kuluessa.
+          </>
+        ),
+        paytrailSecretRefused: (
+          <>
+            Paytrail ei hyväksynyt tätä salaista avainta kauppiastunnuksellesi.
+            Tarkista, että kopioit koko avaimen. Jos se on oikein, ota yhteyttä
+            Kompassin tukeen.
+          </>
+        ),
+        paytrailUnreachable: (
+          <>
+            Paytrailiin ei saatu yhteyttä. Mitään ei tallennettu. Yritä
+            uudelleen muutaman minuutin kuluttua.
+          </>
+        ),
+        paymentsNotConfigured: (
+          <>
+            Maksuja ei ole otettu käyttöön tälle organisaatiolle. Ota yhteyttä
+            Kompassin tukeen.
+          </>
+        ),
+        invalidPaytrailSecretInput: (
+          <>
+            Salaisen avaimen tulee olla 1–255 merkkiä pitkä eikä se saa sisältää
+            välilyöntejä.
+          </>
+        ),
+        paytrailSecretUnknownError: (
+          <>
+            Salaista avainta ei voitu päivittää. Ota yhteyttä Kompassin tukeen.
+          </>
+        ),
+        paytrailMerchantChanged: (
+          <>
+            Kauppiastunnus vaihtui avaimen tarkistuksen aikana. Mitään ei
+            tallennettu. Yritä uudelleen.
+          </>
+        ),
+        paytrailTestMerchant: (
+          <>
+            Organisaatio käyttää Paytrailin julkista testikauppiasta. Ota
+            yhteyttä Kompassin tukeen kauppiastunnuksen asettamiseksi.
           </>
         ),
       },

@@ -16,6 +16,7 @@ from ..optimized_server.models.enums import PaymentProvider, PaymentStatus
 from ..reports import get_report, get_reports
 from .order_full import FullOrderType
 from .order_profile import ProfileOrderType
+from .paytrail_settings import PaytrailSettingsType, get_paytrail_settings
 from .product_full import FullProductType
 from .quota_full import FullQuotaType
 
@@ -52,6 +53,21 @@ class TicketsV2EventMetaType(DjangoObjectType):
     contact_email = graphene.NonNull(
         graphene.String,
         description=normalize_whitespace(resolve_contact_email.__doc__ or ""),
+    )
+
+    @graphql_query_cbac_required
+    @staticmethod
+    def resolve_paytrail_settings(meta: TicketsV2EventMeta, info):
+        """
+        Paytrail settings of the organization this event belongs to (shared by all its events).
+        Null if the event does not use Paytrail or the organization has no Paytrail credentials.
+        Never includes the secret key. Admin oriented view.
+        """
+        return get_paytrail_settings(meta)
+
+    paytrail_settings = graphene.Field(
+        PaytrailSettingsType,
+        description=normalize_whitespace(resolve_paytrail_settings.__doc__ or ""),
     )
 
     @graphql_query_cbac_required

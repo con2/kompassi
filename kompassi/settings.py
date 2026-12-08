@@ -345,7 +345,12 @@ LOGGING = {
             "foreign_pre_chain": _structlog_foreign_pre_chain,
             "processors": [
                 structlog.stdlib.ProcessorFormatter.remove_processors_meta,
-                structlog.dev.ConsoleRenderer(event_key="message"),
+                structlog.dev.ConsoleRenderer(
+                    event_key="message",
+                    # Local variables in tracebacks can hold credentials (eg. a Paytrail secret
+                    # being set), so they are not rendered even in development.
+                    exception_formatter=structlog.dev.RichTracebackFormatter(show_locals=False),
+                ),
             ],
         },
     },

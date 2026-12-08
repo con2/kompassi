@@ -87,6 +87,7 @@ from kompassi.tickets_v2.graphql.mutations.reorder_products import ReorderProduc
 from kompassi.tickets_v2.graphql.mutations.request_order_cancellation import RequestOrderCancellation
 from kompassi.tickets_v2.graphql.mutations.resend_order_confirmation import ResendOrderConfirmation
 from kompassi.tickets_v2.graphql.mutations.update_order import UpdateOrder
+from kompassi.tickets_v2.graphql.mutations.update_paytrail_secret import UpdatePaytrailSecret
 from kompassi.tickets_v2.graphql.mutations.update_product import UpdateProduct
 from kompassi.tickets_v2.graphql.mutations.update_quota import UpdateQuota
 from kompassi.tickets_v2.graphql.mutations.update_tickets_preferences import UpdateTicketsPreferences
@@ -286,6 +287,7 @@ class Mutation(graphene.ObjectType):
     request_order_cancellation = RequestOrderCancellation.Field()
     confirm_order_cancellation = ConfirmOrderCancellation.Field()
     update_tickets_preferences = UpdateTicketsPreferences.Field()
+    update_paytrail_secret = UpdatePaytrailSecret.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

@@ -45,6 +45,11 @@ registry.register(
     message="Order {order_number} in {event} was fulfilled by {actor_type} {actor}",
 )
 
+registry.register(
+    name="tickets_v2.paytrail_secret.updated",
+    message="The Paytrail secret of {organization} was changed by {actor} from {event}",
+)
+
 for data_type in ["product", "quota"]:
     for action in ["created", "updated", "deleted"]:
         registry.register(
