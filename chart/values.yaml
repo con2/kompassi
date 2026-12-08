@@ -100,6 +100,12 @@ frontend:
 # after it is told to stop. See kompassi.rollout in templates/_helpers.tpl.
 preStopSleepSeconds: 10
 
+certificate:
+  # Key type cert-manager generates for the Gateway's certificate, as `{algorithm, size}`, for
+  # example `{algorithm: ECDSA, size: 384}`. Empty leaves it at cert-manager's default (RSA 2048).
+  # Changing it re-issues the certificate at once rather than at the next renewal.
+  privateKey: {}
+
 # Requests only, no limits. The environment values files size them from observed usage.
 resources:
   kompassi:

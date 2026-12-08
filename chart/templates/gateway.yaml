@@ -9,6 +9,10 @@ metadata:
     {{- include "kompassi.labels" . | nindent 4 }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
+    {{- with .Values.certificate.privateKey }}
+    cert-manager.io/private-key-algorithm: {{ .algorithm | quote }}
+    cert-manager.io/private-key-size: {{ .size | int64 | quote }}
+    {{- end }}
 spec:
   gatewayClassName: traefik
   listeners:

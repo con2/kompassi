@@ -28,6 +28,9 @@ frontend:
   # Secret `kompassi2` is copied from the old kompassi2-staging namespace, see README.md.
   existingSecretName: kompassi2
 
+certificate:
+  privateKey: { algorithm: ECDSA, size: 384 }
+
 # Near the 7-day median memory and p95 CPU per pod in September 2026 (qb-stalker Prometheus).
 resources:
   kompassi:
