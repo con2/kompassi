@@ -19,7 +19,6 @@ const query = graphql(`
       program {
         program(slug: $programSlug) {
           title
-          isAcceptingFeedback
         }
       }
     }

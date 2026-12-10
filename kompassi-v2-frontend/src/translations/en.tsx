@@ -1722,25 +1722,29 @@ const translations = {
     feedback: {
       viewTitle: "Give feedback",
       notAcceptingFeedback: "This program item is not accepting feedback.",
-      fields: {
-        feedback: {
-          title: "Feedback",
-          helpText:
-            "How did you like the program? Please be constructive and empathetic towards the program host :) Your feedback will be shared with the program host.",
-        },
-        kissa: {
-          title: "Which animal says meow?",
-          helpText: "Please answer to prove you are not a robot. Hint: Cat.",
-        },
-      },
       actions: {
         returnToProgram: "Return to the program item",
         submit: "Submit feedback",
       },
-      anonymity: {
-        title: "Connecting your response to you",
-        description:
-          "If you give program feedback while logged in, your user profile will be connected to your feedback. However, your user profile will not be shared with the program host.",
+      hostVisibilityNotice:
+        "Your feedback may be shown to the hosts of this program item, without telling them who gave it.",
+      responses: {
+        title: "Feedback received",
+        adminMessage:
+          "The feedback the audience has given to this program item.",
+        notVisible: {
+          title: "Feedback is not available",
+          message:
+            "The feedback given to this program item is not shown to you. Either you are not a host of this program item, or the event has not yet made feedback available to program hosts.",
+        },
+        empty: "This program item has not received any feedback yet.",
+        tableFooter: (count: number) =>
+          count === 1
+            ? "One piece of feedback."
+            : `${count} pieces of feedback.`,
+        actions: {
+          viewFeedback: "Feedback",
+        },
       },
       thankYou: {
         title: "Thank you for your feedback!",
@@ -1844,6 +1848,10 @@ const translations = {
             FOLLOWUP: {
               title: "Follow-up to program hosts",
               shortTitle: "Follow-up",
+            },
+            FEEDBACK: {
+              title: "Program feedback",
+              shortTitle: "Feedback",
             },
           },
         },
@@ -2500,6 +2508,11 @@ const translations = {
           title: "Protect program offers and responses",
           helpText:
             "If checked, program offers and program form responses cannot be removed via the user interface. Use this to protect against accidental removal.",
+        },
+        isFeedbackVisibleToHosts: {
+          title: "Program feedback is visible to program hosts",
+          helpText:
+            "If checked, program hosts can read the feedback given to their own program items. They are not told who gave the feedback.",
         },
       },
     },

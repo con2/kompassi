@@ -137,6 +137,14 @@ export default async function EditSurveyPage(props: Props) {
           slug: "INVITE",
           title: t.attributes.purpose.choices.INVITE.title,
         },
+        {
+          slug: "FOLLOWUP",
+          title: t.attributes.purpose.choices.FOLLOWUP.title,
+        },
+        {
+          slug: "FEEDBACK",
+          title: t.attributes.purpose.choices.FEEDBACK.title,
+        },
       ],
     },
     {

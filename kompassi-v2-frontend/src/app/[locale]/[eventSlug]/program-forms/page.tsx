@@ -60,7 +60,7 @@ const query = graphql(`
         surveys(
           includeInactive: true
           app: PROGRAM
-          purpose: [DEFAULT, INVITE, FOLLOWUP]
+          purpose: [DEFAULT, INVITE, FOLLOWUP, FEEDBACK]
         ) {
           ...OfferForm
         }
@@ -225,7 +225,12 @@ export default async function ProgramFormsPage(props: Props) {
           </Link>
         );
 
-        if (programForm.purpose === SurveyPurpose.Invite) {
+        // Neither is filled in at the address of the form: an invitation is accepted
+        // at the invitation link, feedback is given at the program item.
+        if (
+          programForm.purpose === SurveyPurpose.Invite ||
+          programForm.purpose === SurveyPurpose.Feedback
+        ) {
           return (
             <ButtonGroup>
               {editButton}
@@ -310,6 +315,10 @@ export default async function ProgramFormsPage(props: Props) {
         {
           slug: "FOLLOWUP",
           title: t.attributes.purpose.choices.FOLLOWUP.title,
+        },
+        {
+          slug: "FEEDBACK",
+          title: t.attributes.purpose.choices.FEEDBACK.title,
         },
       ],
     },

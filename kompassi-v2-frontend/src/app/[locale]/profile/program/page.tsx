@@ -25,6 +25,7 @@ graphql(`
   fragment ProfileProgramItem on FullProgramType {
     slug
     title
+    canReadFeedback
     event {
       slug
       name
@@ -192,9 +193,19 @@ export default async function ProfileProgramItemList(props: Props) {
       className: "text-end align-middle",
       getCellContents: (program) => {
         return (
-          <ProgramLink program={program}>
-            🔍 {surveyT.actions.viewResponse.label}
-          </ProgramLink>
+          <>
+            {program.canReadFeedback && (
+              <Link
+                href={`/${program.event.slug}/programs/${program.slug}/feedback/responses`}
+                className="link-subtle me-3"
+              >
+                💬 {t.feedback.responses.actions.viewFeedback}
+              </Link>
+            )}
+            <ProgramLink program={program}>
+              🔍 {surveyT.actions.viewResponse.label}
+            </ProgramLink>
+          </>
         );
       },
     },
