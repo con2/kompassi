@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import SurveyEditorView from "../edit/SurveyEditorView";
 import {
+  copyDimensions,
   createDimension,
   createDimensionValue,
   deleteDimension,
@@ -15,6 +16,7 @@ import {
 import { graphql } from "@/__generated__";
 import { getClient } from "@/apolloClient";
 import { auth } from "@/auth";
+import CopyDimensions from "@/components/dimensions/CopyDimensions";
 import { DimensionEditor } from "@/components/dimensions/DimensionEditor";
 import getPageTitle from "@/helpers/getPageTitle";
 import { getTranslations } from "@/translations";
@@ -52,6 +54,7 @@ interface Props {
     eventSlug: string;
     surveySlug: string;
   }>;
+  searchParams: Promise<Record<string, string>>;
 }
 
 export async function generateMetadata(props: Props) {
@@ -87,6 +90,7 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function SurveyDimensionsPage(props: Props) {
+  const searchParams = await props.searchParams;
   const params = await props.params;
   const { locale, eventSlug, surveySlug } = params;
   const translations = getTranslations(locale);
@@ -117,6 +121,16 @@ export default async function SurveyDimensionsPage(props: Props) {
 
   return (
     <SurveyEditorView params={params} survey={survey} activeTab="dimensions">
+      <CopyDimensions
+        messages={translations.Survey.copyDimensions}
+        locale={locale}
+        searchParams={searchParams}
+        path={`/${eventSlug}/surveys/${surveySlug}/dimensions`}
+        targetScopeSlug={eventSlug}
+        targetUniverseSlug={surveySlug}
+        targetDimensions={dimensions}
+        onCopy={copyDimensions.bind(null, locale, eventSlug, surveySlug)}
+      />
       <DimensionEditor
         dimensions={dimensions}
         translations={translations}
