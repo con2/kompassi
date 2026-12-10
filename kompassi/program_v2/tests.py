@@ -1008,6 +1008,48 @@ def test_only_one_program_feedback_form_per_event():
     assert not Survey.objects.filter(event=event, slug="more-feedback").exists()
 
 
+@pytest.mark.django_db
+def test_login_required_can_be_set_on_feedback_forms_only():
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+    admin = _feedback_person("admin")
+    CBACEntry.objects.create(
+        user=admin.user,
+        claims={"event": event.slug, "app": "program_v2"},
+        valid_from=now() - timedelta(days=1),
+        valid_until=now() + timedelta(days=1),
+    )
+
+    feedback = _feedback_form(event)
+    offer = Survey(event=event, slug="offer", app=DimensionApp.PROGRAM, purpose=SurveyPurpose.DEFAULT)
+    offer.with_mandatory_fields().save()
+
+    def update(survey: Survey, form_data: dict[str, str]):
+        result = schema.execute(
+            """
+              mutation UpdateProgramForm($input: UpdateSurveyInput!) {
+                updateProgramForm(input: $input) {
+                  survey {
+                    loginRequired
+                  }
+                }
+              }
+            """,
+            variables=dict(input=dict(eventSlug=event.slug, surveySlug=survey.slug, formData=form_data)),
+            context_value=_feedback_request(admin.user),
+        )
+        assert not result.errors
+        return result.data["updateProgramForm"]["survey"]["loginRequired"]
+
+    assert not feedback.login_required
+    assert update(feedback, {"loginRequired": "on"})
+
+    # an unchecked checkbox is absent from the form data
+    assert not update(feedback, {})
+
+    assert update(offer, {})
+
+
 PROGRAM_FEEDBACK_QUERY = """
   query ProgramFeedback($eventSlug: String!, $programSlug: String!) {
     event(slug: $eventSlug) {

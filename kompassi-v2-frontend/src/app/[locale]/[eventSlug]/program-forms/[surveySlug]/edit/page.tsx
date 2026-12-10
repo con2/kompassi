@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { updateProgramForm } from "./actions";
 import ProgramFormEditorView from "./ProgramFormEditorView";
 import { graphql } from "@/__generated__";
+import { SurveyPurpose } from "@/__generated__/graphql";
 import { getClient } from "@/apolloClient";
 import { auth } from "@/auth";
 import { Field } from "@/components/forms/models";
@@ -17,6 +18,7 @@ graphql(`
     title(lang: $locale)
     activeFrom
     activeUntil
+    loginRequired
     canRemove
     canGrantAccess
     purpose
@@ -158,6 +160,15 @@ export default async function EditSurveyPage(props: Props) {
       ...surveyT.attributes.activeUntil,
     },
   ];
+
+  // Other program forms always require sign-in.
+  if (survey.purpose === SurveyPurpose.Feedback) {
+    fields.push({
+      slug: "loginRequired",
+      type: "SingleCheckbox",
+      ...surveyT.attributes.loginRequired,
+    });
+  }
 
   return (
     <ProgramFormEditorView
