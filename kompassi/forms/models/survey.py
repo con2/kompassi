@@ -65,7 +65,8 @@ class Survey(models.Model):
         default=SurveyPurpose.DEFAULT,
         help_text=(
             "Generic surveys and program offers are DEFAULT, program host invitations are INVITE, "
-            "follow-up questions to existing program hosts are FOLLOWUP."
+            "follow-up questions to existing program hosts are FOLLOWUP, "
+            "feedback on program items is FEEDBACK."
         ),
     )
     parent = models.ForeignKey(
@@ -231,6 +232,8 @@ class Survey(models.Model):
             return None
 
         match self.app, self.purpose:
+            case DimensionApp.PROGRAM, SurveyPurpose.FEEDBACK:
+                return None
             case DimensionApp.PROGRAM, SurveyPurpose.DEFAULT:
                 return InvolvementType.PROGRAM_OFFER
             case DimensionApp.PROGRAM, SurveyPurpose.INVITE | SurveyPurpose.FOLLOWUP:
@@ -498,6 +501,16 @@ class Survey(models.Model):
             self.universe = self._get_universe()
 
         match self.app:
+            case DimensionApp.PROGRAM if self.purpose == SurveyPurpose.FEEDBACK:
+                # Feedback comes from the audience, not from people the event already has a
+                # relationship with, so the login, profile and registry requirements of the
+                # other program forms must not be forced on it.
+                if self.event.program_v2_event_meta is None:
+                    raise ValueError(f"Event {self.event} does not have a program v2 event meta")
+
+                if self.anonymity == Anonymity.NAME_AND_EMAIL:
+                    self.login_required = True
+
             case DimensionApp.PROGRAM:
                 meta = self.event.program_v2_event_meta
                 if meta is None:
@@ -515,7 +528,7 @@ class Survey(models.Model):
                     self.responses_editable_until = self.event.end_time
 
             case DimensionApp.FORMS:
-                if self.purpose in (SurveyPurpose.INVITE, SurveyPurpose.FOLLOWUP):
+                if self.purpose != SurveyPurpose.DEFAULT:
                     raise ValueError(f"{self.purpose} is not a valid purpose for FORMS app")
 
                 if self.anonymity == Anonymity.NAME_AND_EMAIL:

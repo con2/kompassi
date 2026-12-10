@@ -316,7 +316,6 @@ class Setup:
                 contact_email="Ropeconin ohjelmatiimi <ohjelma@ropecon.fi>",
                 # NOTE: setting this shows guide as published
                 # guide_v2_embedded_url="https://ropecon.fi/opas/",
-                is_accepting_feedback=False,
                 default_registry=Registry.objects.get(
                     scope=self.organization.scope,
                     slug="volunteers",

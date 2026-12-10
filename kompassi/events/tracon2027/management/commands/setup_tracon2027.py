@@ -364,7 +364,6 @@ class Setup:
                 # guide_v2_embedded_url="https://2026.tracon.fi/opas/",
                 konsti_url="https://konsti.tracon.fi",
                 contact_email="Traconin ohjelmatiimi <ohjelma@tracon.fi>",
-                is_accepting_feedback=True,
                 default_registry=Registry.objects.get(
                     scope=self.event.organization.scope,
                     slug="volunteers",

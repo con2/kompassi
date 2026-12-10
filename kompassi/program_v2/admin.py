@@ -40,7 +40,7 @@ class ProgramV2EventMetaForm(forms.ModelForm):
     class Meta:
         model = ProgramV2EventMeta
         fields = (
-            "is_accepting_feedback",
+            "is_feedback_visible_to_hosts",
             "contact_email",
             "guide_v2_embedded_url",
         )

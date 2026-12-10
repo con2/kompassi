@@ -215,7 +215,6 @@ class Setup:
             defaults=dict(
                 admin_group=admin_group,
                 contact_email="Solmukohta 2028 <main@solmukohta.eu>",
-                is_accepting_feedback=False,
                 default_registry=Registry.objects.get(
                     scope=self.organization.scope,
                     slug="volunteers",

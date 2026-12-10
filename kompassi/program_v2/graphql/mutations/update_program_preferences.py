@@ -12,6 +12,7 @@ class UpdateProgramPreferencesInput(graphene.InputObjectType):
     event_slug = graphene.String(required=True)
     public_from = graphene.DateTime()
     protect_responses = graphene.Boolean()
+    is_feedback_visible_to_hosts = graphene.Boolean()
 
 
 class UpdateProgramPreferences(graphene.Mutation):
@@ -43,6 +44,9 @@ class UpdateProgramPreferences(graphene.Mutation):
         if input.protect_responses is not None:
             meta.protect_responses = input.protect_responses
 
-        meta.save(update_fields=["public_from", "protect_responses"])
+        if input.is_feedback_visible_to_hosts is not None:
+            meta.is_feedback_visible_to_hosts = input.is_feedback_visible_to_hosts
+
+        meta.save(update_fields=["public_from", "protect_responses", "is_feedback_visible_to_hosts"])
 
         return UpdateProgramPreferences(preferences=meta)
