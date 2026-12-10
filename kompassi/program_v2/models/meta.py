@@ -85,6 +85,15 @@ class ProgramV2EventMeta(ContactEmailMixin, EventMetaBase):
         ),
     )
 
+    invitation_reminder_days = models.PositiveSmallIntegerField(
+        default=0,
+        help_text=(
+            "Program hosts who have not accepted their invitation are reminded once by email "
+            "after this many days. 0 disables the reminders. Resending an invitation by hand "
+            "counts as the reminder."
+        ),
+    )
+
     use_cbac = True
 
     event: models.ForeignKey[Event]
