@@ -10,7 +10,6 @@ from django.db.models import Max
 from kompassi.core.middleware import RequestWithCache
 
 from ..models.dimension import Dimension
-from ..models.dimension_dto import DimensionDTO
 from ..models.dimension_value import DimensionValue
 from ..models.universe import Universe
 
@@ -50,6 +49,34 @@ def _next_order(queryset) -> int:
     return 0 if max_order is None else max_order + ORDER_STEP
 
 
+def _get_target_dimensions(target: Universe, dimension_slugs: Collection[str]) -> dict[str, Dimension]:
+    return {dimension.slug: dimension for dimension in target.dimensions.filter(slug__in=dimension_slugs)}
+
+
+def _get_or_create_dimension(target: Universe, source_dimension: Dimension, order: int) -> tuple[Dimension, bool]:
+    # A dimension that someone else created in `target` after _get_target_dimensions ran
+    # must come back as it is, so this must not turn into an upsert.
+    return Dimension.objects.get_or_create(
+        universe=target,
+        slug=source_dimension.slug,
+        defaults=dict(
+            order=order,
+            # NOTE SUPPORTED_LANGUAGES
+            title_en=source_dimension.title_en,
+            title_fi=source_dimension.title_fi,
+            title_sv=source_dimension.title_sv,
+            is_public=source_dimension.is_public,
+            is_key_dimension=source_dimension.is_key_dimension,
+            is_multi_value=source_dimension.is_multi_value,
+            is_list_filter=source_dimension.is_list_filter,
+            is_shown_in_detail=source_dimension.is_shown_in_detail,
+            is_negative_selection=source_dimension.is_negative_selection,
+            can_values_be_added=source_dimension.can_values_be_added,
+            value_ordering=source_dimension.value_ordering,
+        ),
+    )
+
+
 def copy_dimensions(
     source: Universe,
     target: Universe,
@@ -77,19 +104,17 @@ def copy_dimensions(
         raise Dimension.DoesNotExist(f"No such dimensions in {source}: {sorted(unknown_slugs)}")
 
     result = CopyDimensionsResult()
-    new_dimension_dtos: list[DimensionDTO] = []
     new_values: list[DimensionValue] = []
+    changed_dimension: Dimension | None = None
 
     with transaction.atomic():
-        target_dimensions = {
-            dimension.slug: dimension for dimension in target.dimensions.filter(slug__in=dimension_slugs)
-        }
+        target_dimensions = _get_target_dimensions(target, dimension_slugs)
         next_dimension_order = _next_order(target.dimensions.filter(order__range=USER_DEFINED_ORDER_RANGE))
 
         for source_dimension in source_dimensions:
             slug = source_dimension.slug
-            source_values = [value for value in source_dimension.values.all() if not value.is_technical]
             target_dimension = target_dimensions.get(slug)
+            created = False
 
             if target_dimension is None:
                 if source_dimension.is_technical:
@@ -98,21 +123,24 @@ def copy_dimensions(
                     )
                     continue
 
-                dimension_dto = DimensionDTO.from_dimension(source_dimension)
-                dimension_dto.order = next_dimension_order
-                dimension_dto.choices = [choice for choice in dimension_dto.choices or [] if not choice.is_technical]
-                next_dimension_order += ORDER_STEP
-                new_dimension_dtos.append(dimension_dto)
-                result.created.append(slug)
-                continue
+                target_dimension, created = _get_or_create_dimension(target, source_dimension, next_dimension_order)
 
-            if not target_dimension.can_values_be_created_by(request):
+            if created:
+                next_dimension_order += ORDER_STEP
+                existing_value_slugs: set[str] = set()
+                next_value_order = 0
+            elif target_dimension.can_values_be_created_by(request):
+                existing_value_slugs = set(target_dimension.values.values_list("slug", flat=True))
+                next_value_order = _next_order(target_dimension.values.all())
+            else:
                 result.skipped.append(SkippedDimension(slug, CopyDimensionSkipReason.VALUES_CANNOT_BE_ADDED))
                 continue
 
-            existing_value_slugs = set(target_dimension.values.values_list("slug", flat=True))
-            missing_values = [value for value in source_values if value.slug not in existing_value_slugs]
-            next_value_order = _next_order(target_dimension.values.all())
+            missing_values = [
+                value
+                for value in source_dimension.values.all()
+                if not value.is_technical and value.slug not in existing_value_slugs
+            ]
             new_values.extend(
                 DimensionValue(
                     dimension=target_dimension,
@@ -127,18 +155,21 @@ def copy_dimensions(
                 )
                 for index, value in enumerate(missing_values)
             )
-            result.merged.append(MergedDimension(slug, len(missing_values)))
 
-        changed_dimensions: list[Dimension] = []
-        if new_dimension_dtos:
-            changed_dimensions.extend(DimensionDTO.save_many(target, new_dimension_dtos))
+            if created or missing_values:
+                changed_dimension = target_dimension
+
+            if created:
+                result.created.append(slug)
+            else:
+                result.merged.append(MergedDimension(slug, len(missing_values)))
+
         if new_values:
-            # DimensionDTO.save_many would overwrite the titles of values the target already has.
-            DimensionValue.objects.bulk_create(new_values)
-            changed_dimensions.extend(value.dimension for value in new_values)
+            # A value that someone else added to the target after it was read above must keep its title.
+            DimensionValue.objects.bulk_create(new_values, ignore_conflicts=True)
 
-        if changed_dimensions:
+        if changed_dimension:
             # Dependents are refreshed per universe, so any one changed dimension will do.
-            changed_dimensions[0].refresh_dependents()
+            changed_dimension.refresh_dependents()
 
     return result

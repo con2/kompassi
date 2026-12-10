@@ -22,6 +22,7 @@ from .models.dimension_dto import DimensionDTO
 from .models.dimension_value_dto import DimensionValueDTO
 from .models.enums import DimensionApp
 from .models.universe import Universe
+from .utils import copy_dimensions as copy_dimensions_module
 from .utils.copy_dimensions import CopyDimensionSkipReason, MergedDimension, SkippedDimension, copy_dimensions
 
 UNIVERSES_QUERY = """
@@ -314,6 +315,45 @@ def test_copy_creates_missing_dimension_without_technical_values(program_univers
 
     # after the user defined dimensions of the target, before its trailing technical ones
     assert 40 < genre.order < target.dimensions.get(slug="room").order
+
+
+@pytest.mark.django_db
+def test_copy_merges_into_dimension_created_concurrently(program_universes, monkeypatch):
+    source, target = program_universes
+    DimensionDTO(
+        slug="genre",
+        title=dict(en="Genre"),
+        is_multi_value=True,
+        choices=[
+            DimensionValueDTO(slug="horror", title=dict(en="Horror")),
+            DimensionValueDTO(slug="comedy", title=dict(en="Comedy")),
+        ],
+    ).save(source)
+
+    get_target_dimensions = copy_dimensions_module._get_target_dimensions
+
+    def get_target_dimensions_then_lose_race(target, dimension_slugs):
+        # someone else creates the dimension after the copy has read the target without it
+        target_dimensions = get_target_dimensions(target, dimension_slugs)
+        DimensionDTO(
+            slug="genre",
+            title=dict(en="Their genre"),
+            choices=[DimensionValueDTO(slug="horror", title=dict(en="Their horror"))],
+        ).save(target)
+        return target_dimensions
+
+    monkeypatch.setattr(copy_dimensions_module, "_get_target_dimensions", get_target_dimensions_then_lose_race)
+
+    result = copy_dimensions(source, target, ["genre"], _request_with_permissions(dict(app="program_v2")))  # type: ignore
+
+    assert result.created == []
+    assert result.merged == [MergedDimension("genre", 1)]
+
+    genre = target.dimensions.get(slug="genre")
+    assert genre.title_en == "Their genre"
+    assert not genre.is_multi_value
+    assert genre.values.get(slug="horror").title_en == "Their horror"
+    assert _value_slugs(target, "genre") == {"horror", "comedy"}
 
 
 @pytest.mark.django_db
