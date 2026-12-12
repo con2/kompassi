@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
-from datetime import tzinfo
+from datetime import timedelta, tzinfo
 from functools import cached_property
 from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.db import models
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils.timezone import now
 
@@ -58,6 +59,14 @@ class Invitation(UUID7Mixin, models.Model):
     )
 
     used_at = models.DateTimeField(null=True, blank=True)
+    reminded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=(
+            "When the invitee was reminded of this invitation, either automatically or by a manual resend. "
+            "An invitation that has been reminded of is not reminded of automatically again."
+        ),
+    )
     created_by = models.ForeignKey(
         "auth.User",
         related_name="invitations_created",
@@ -117,17 +126,19 @@ class Invitation(UUID7Mixin, models.Model):
     def accept_url(self) -> str:
         return f"{settings.KOMPASSI_V2_BASE_URL}/{self.event.slug}/invitations/{self.id}"
 
-    @property
-    def subject(self) -> str:
+    def get_subject(self, reminder: bool = False) -> str:
         # NOTE grep for supportedInviteLanguages in frontend
-        match self.language:
-            case "fi":
+        match self.language, reminder:
+            case "fi", False:
                 return f"{self.event.name}: Kutsu ohjelmanjärjestäjäksi"
-            case _:
+            case "fi", True:
+                return f"{self.event.name}: Muistutus: Kutsu ohjelmanjärjestäjäksi"
+            case _, False:
                 return f"{self.event.name}: Invitation to sign up as a program host"
+            case _:
+                return f"{self.event.name}: Reminder: Invitation to sign up as a program host"
 
-    @property
-    def body(self) -> str:
+    def get_body(self, reminder: bool = False) -> str:
         vars = dict(
             event_name=self.event,
             accept_url=self.accept_url,
@@ -135,24 +146,89 @@ class Invitation(UUID7Mixin, models.Model):
         )
 
         # NOTE grep for supportedInviteLanguages in frontend
-        match self.language:
-            case "fi":
-                return render_to_string("program_v2_invitation_fi.eml", vars)
-            case _:
-                return render_to_string("program_v2_invitation_en.eml", vars)
+        language = "fi" if self.language == "fi" else "en"
+        template_name = (
+            f"program_v2_invitation_reminder_{language}.eml" if reminder else f"program_v2_invitation_{language}.eml"
+        )
+        return render_to_string(template_name, vars)
 
-    def send(self):
+    def send(self, reminder: bool = False):
+        subject = self.get_subject(reminder)
+        body = self.get_body(reminder)
+
         if settings.DEBUG:
-            logger.debug(self.subject)
-            logger.debug(self.body)
+            logger.debug(subject)
+            logger.debug(body)
 
         EmailMessage(
-            subject=self.subject,
-            body=self.body,
+            subject=subject,
+            body=body,
             from_email=self.meta.cloaked_contact_email,
             to=[self.email],
             reply_to=[self.meta.plain_contact_email],
         ).send()
+
+    def mark_reminded(self) -> bool:
+        """
+        Returns False if the invitation is no longer outstanding or the invitee was already reminded.
+        """
+        # A conditional update, not a save, so that of two concurrent callers only one gets True.
+        num_updated = Invitation.objects.filter(
+            pk=self.pk,
+            used_at__isnull=True,
+            reminded_at__isnull=True,
+        ).update(reminded_at=now())
+
+        if num_updated:
+            self.refresh_from_db(fields=["reminded_at"])
+
+        return bool(num_updated)
+
+    def remind(self) -> bool:
+        """
+        Sends the reminder at most once: a failed send is not retried.
+        Returns whether the reminder was sent by this call.
+        """
+        if not self.mark_reminded():
+            return False
+
+        self.send(reminder=True)
+        return True
+
+    @classmethod
+    def send_due_reminders(cls) -> int:
+        from kompassi.program_v2.models.meta import ProgramV2EventMeta
+
+        t = now()
+        num_sent = 0
+
+        metas = ProgramV2EventMeta.objects.filter(
+            Q(event__end_time__isnull=True) | Q(event__end_time__gt=t),
+            invitation_reminder_days__gt=0,
+        )
+
+        for meta in metas:
+            cutoff = t - timedelta(days=meta.invitation_reminder_days)
+            invitations = cls.objects.filter(
+                survey__event=meta.event_id,
+                program__isnull=False,
+                used_at__isnull=True,
+                reminded_at__isnull=True,
+                # The UUIDv7 id is the only record of when the invitation was created.
+                id__lt=uuid7(cutoff, rand=0),
+            ).select_related("survey__event", "program")
+
+            for invitation in invitations:
+                if invitation.program.is_cancelled:
+                    continue
+
+                try:
+                    if invitation.remind():
+                        num_sent += 1
+                except Exception:
+                    logger.exception("Failed to send reminder of invitation %s", invitation.id)
+
+        return num_sent
 
     @property
     def is_used(self) -> bool:

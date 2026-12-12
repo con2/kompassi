@@ -491,7 +491,7 @@ class Program(models.Model):
         return invitation
 
     @property
-    def invitations(self) -> models.QuerySet[Invitation]:
+    def outstanding_invitations(self) -> models.QuerySet[Invitation]:
         return (
             Invitation.objects.filter(
                 program=self,
@@ -501,7 +501,8 @@ class Program(models.Model):
                 "survey",
                 "program",
             )
-            .order_by("created_at")
+            # UUIDv7 ids sort by creation time.
+            .order_by("id")
         )
 
     @property

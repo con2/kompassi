@@ -2502,6 +2502,11 @@ const translations: Translations = {
           helpText:
             "Jos tämä on valittuna, ohjelmatarjouksia ja ohjelmalomakkeiden vastauksia ei voi poistaa käyttöliittymästä. Voit käyttää tätä suojaamaan tahattomalta poistolta.",
         },
+        invitationReminderDays: {
+          title: "Kutsusta muistutetaan (päivän kuluttua)",
+          helpText:
+            "Ohjelmanjärjestäjille, jotka eivät ole hyväksyneet kutsuaan, lähetetään yksi muistutus sähköpostitse näin monen päivän kuluttua kutsusta. Arvolla 0 muistutuksia ei lähetetä. Kutsun lähettäminen käsin uudelleen lasketaan muistutukseksi.",
+        },
       },
     },
   },
@@ -3415,6 +3420,7 @@ const translations: Translations = {
     ),
     attributes: {
       createdAt: "Lähetysaika",
+      remindedAt: "Muistutettu",
       email: "Sähköposti",
       count: (numInvitations: number) =>
         numInvitations === 1 ? (

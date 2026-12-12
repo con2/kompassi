@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 
 import pytest
+from django.core import mail
+from django.core.mail import EmailMessage
 from django.test import RequestFactory
 from django.utils.timezone import get_default_timezone, now
 
@@ -14,6 +16,13 @@ from kompassi.dimensions.models.dimension_dto import DimensionDTO, DimensionValu
 from kompassi.dimensions.models.enums import AnnotationDataType, DimensionApp
 from kompassi.dimensions.models.universe_annotation import UniverseAnnotation
 from kompassi.event_log_v2.models.entry import Entry
+from kompassi.forms.models.enums import SurveyPurpose
+from kompassi.forms.models.survey import Survey
+from kompassi.graphql_api.schema import schema
+from kompassi.program_v2.cron import program_v2_cron_frequent
+from kompassi.program_v2.models.meta import ProgramV2EventMeta
+from kompassi.program_v2.models.program import Program
+from kompassi.tickets_v2.optimized_server.utils.uuid7 import uuid7
 
 from .emperkelators.desucon2026 import DesuconEmperkelator
 from .emperkelators.ropecon2026 import RopeconEmperkelator
@@ -21,6 +30,7 @@ from .emperkelators.tracon2027 import Perks as TraconPerks
 from .emperkelators.tracon2027 import TicketType as TraconTicketType
 from .emperkelators.tracon2027 import TraconEmperkelator
 from .models.enums import InvolvementType
+from .models.invitation import Invitation
 from .models.involvement import Involvement
 from .models.meta import InvolvementEventMeta
 from .perks import (
@@ -996,3 +1006,244 @@ def test_registry_can_be_deleted_by_denies_while_referenced():
     badges_meta.registry = None
     badges_meta.save(update_fields=["registry"])
     assert registry.can_be_deleted_by(request)
+
+
+def _reminder_setup(reminder_days: int = 7) -> tuple[ProgramV2EventMeta, Survey, Program]:
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    meta.invitation_reminder_days = reminder_days
+    meta.save(update_fields=["invitation_reminder_days"])
+
+    survey = Survey(
+        event=meta.event,
+        slug="accept-program-invitation",
+        app=DimensionApp.PROGRAM,
+        purpose=SurveyPurpose.INVITE,
+    ).with_mandatory_fields()
+    survey.save()
+
+    program = Program(event=meta.event, slug="reminder-test-program", title="Reminder test program")
+    program.save()
+
+    return meta, survey, program
+
+
+def _invitation(
+    survey: Survey,
+    program: Program,
+    age: timedelta,
+    email: str = "invitee@example.com",
+    language: str = "en",
+) -> Invitation:
+    """
+    The age of an invitation is only recorded in its UUIDv7 id.
+    """
+    return Invitation.objects.create(
+        id=uuid7(now() - age),
+        survey=survey,
+        program=program,
+        email=email,
+        language=language,
+    )
+
+
+@pytest.mark.django_db
+def test_invitation_reminders_are_off_by_default():
+    assert ProgramV2EventMeta._meta.get_field("invitation_reminder_days").default == 0
+
+    _meta, survey, program = _reminder_setup(reminder_days=0)
+    invitation = _invitation(survey, program, age=timedelta(days=365))
+
+    assert Invitation.send_due_reminders() == 0
+    assert mail.outbox == []
+
+    invitation.refresh_from_db()
+    assert invitation.reminded_at is None
+
+
+@pytest.mark.django_db
+def test_invitation_reminder_is_sent_once_when_due():
+    meta, survey, program = _reminder_setup(reminder_days=7)
+    too_young = _invitation(survey, program, age=timedelta(days=6, hours=23), email="young@example.com")
+    due_fi = _invitation(survey, program, age=timedelta(days=7, minutes=1), email="fi@example.com", language="fi")
+    due_en = _invitation(survey, program, age=timedelta(days=30), email="en@example.com", language="en")
+
+    program_v2_cron_frequent()
+
+    messages = {message.to[0]: message for message in mail.outbox}
+    assert set(messages) == {"fi@example.com", "en@example.com"}
+
+    assert messages["fi@example.com"].subject == f"{meta.event.name}: Muistutus: Kutsu ohjelmanjärjestäjäksi"
+    assert "Muistutamme" in messages["fi@example.com"].body
+    assert due_fi.accept_url in messages["fi@example.com"].body
+
+    assert messages["en@example.com"].subject.startswith(f"{meta.event.name}: Reminder: ")
+    assert "This is a reminder" in messages["en@example.com"].body
+    assert program.title in messages["en@example.com"].body
+
+    for invitation in (due_fi, due_en):
+        invitation.refresh_from_db()
+        assert invitation.reminded_at is not None
+
+    too_young.refresh_from_db()
+    assert too_young.reminded_at is None
+
+    # the next cron run must not remind the same invitees again
+    mail.outbox.clear()
+    assert Invitation.send_due_reminders() == 0
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_invitation_remind_sends_only_once():
+    _meta, survey, program = _reminder_setup()
+    invitation = _invitation(survey, program, age=timedelta(days=30))
+
+    # two instances of the same row, as two overlapping cron runs would have
+    other_instance = Invitation.objects.get(pk=invitation.pk)
+
+    assert invitation.remind() is True
+    assert other_instance.remind() is False
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_invitation_reminder_is_skipped_when_no_longer_relevant():
+    meta, survey, program = _reminder_setup()
+    age = timedelta(days=30)
+
+    accepted_or_revoked = _invitation(survey, program, age, email="used@example.com")
+    accepted_or_revoked.mark_used()
+
+    cancelled_program = Program(
+        event=meta.event,
+        slug="cancelled-program",
+        title="Cancelled program",
+        cached_dimensions={"state": ["cancelled"]},
+    )
+    cancelled_program.save()
+    _invitation(survey, cancelled_program, age, email="cancelled@example.com")
+
+    assert Invitation.send_due_reminders() == 0
+    assert mail.outbox == []
+
+    # the same invitation becomes due only while the event has not ended
+    _invitation(survey, program, age, email="ended@example.com")
+    event = meta.event
+    event.end_time = now() - timedelta(days=1)
+    event.save(update_fields=["end_time"])
+
+    assert Invitation.send_due_reminders() == 0
+    assert mail.outbox == []
+
+    event.end_time = now() + timedelta(days=1)
+    event.save(update_fields=["end_time"])
+
+    assert Invitation.send_due_reminders() == 1
+    assert [message.to for message in mail.outbox] == [["ended@example.com"]]
+
+
+@pytest.mark.django_db
+def test_failed_invitation_reminder_does_not_stop_the_rest(monkeypatch):
+    _meta, survey, program = _reminder_setup()
+    failing = _invitation(survey, program, age=timedelta(days=30), email="failing@example.com")
+    _invitation(survey, program, age=timedelta(days=29), email="working@example.com")
+
+    original_send = EmailMessage.send
+
+    def send(self, *args, **kwargs):
+        if self.to == ["failing@example.com"]:
+            raise OSError("SMTP server said no")
+        return original_send(self, *args, **kwargs)
+
+    monkeypatch.setattr(EmailMessage, "send", send)
+
+    assert Invitation.send_due_reminders() == 1
+    assert [message.to for message in mail.outbox] == [["working@example.com"]]
+
+    # at most once: the failed reminder is not retried on the next run
+    failing.refresh_from_db()
+    assert failing.reminded_at is not None
+    assert Invitation.send_due_reminders() == 0
+
+
+@pytest.mark.django_db
+def test_manual_resend_counts_as_the_reminder():
+    meta, survey, program = _reminder_setup()
+    invitation = _invitation(survey, program, age=timedelta(days=30))
+    person, _ = Person.get_or_create_dummy()
+    CBACEntry.objects.create(
+        user=person.user,
+        claims={"event": meta.event.slug, "app": "program_v2"},
+        valid_from=now() - timedelta(days=1),
+        valid_until=now() + timedelta(days=1),
+    )
+
+    request = RequestFactory().post("/graphql")
+    request.user = person.user  # type: ignore
+
+    def resend():
+        result = schema.execute(
+            """
+            mutation ($input: ResendInvitationInput!) {
+                resendInvitation(input: $input) {
+                    invitation {
+                        remindedAt
+                    }
+                }
+            }
+            """,
+            variables={"input": {"eventSlug": meta.event.slug, "invitationId": str(invitation.id)}},
+            context_value=request,
+        )
+        assert not result.errors
+        assert result.data
+        return result.data["resendInvitation"]["invitation"]["remindedAt"]
+
+    def get_reminded_at():
+        result = schema.execute(
+            """
+            query ($eventSlug: String!, $programSlug: String!) {
+                event(slug: $eventSlug) {
+                    program {
+                        program(slug: $programSlug) {
+                            invitations {
+                                remindedAt
+                            }
+                        }
+                    }
+                }
+            }
+            """,
+            variables={"eventSlug": meta.event.slug, "programSlug": program.slug},
+            context_value=request,
+        )
+        assert not result.errors
+        assert result.data
+        (invitation_data,) = result.data["event"]["program"]["program"]["invitations"]
+        return invitation_data["remindedAt"]
+
+    assert get_reminded_at() is None
+
+    assert resend() is not None
+    assert get_reminded_at() is not None
+    assert len(mail.outbox) == 1
+    assert "Reminder" in mail.outbox[0].subject
+
+    assert Invitation.send_due_reminders() == 0
+    assert len(mail.outbox) == 1
+
+    # resending by hand still works after the invitee has been reminded
+    assert resend() is not None
+    assert len(mail.outbox) == 2
+
+
+@pytest.mark.django_db
+def test_outstanding_program_invitations_are_listed_oldest_first():
+    _meta, survey, program = _reminder_setup()
+    newer = _invitation(survey, program, age=timedelta(days=1), email="newer@example.com")
+    older = _invitation(survey, program, age=timedelta(days=2), email="older@example.com")
+
+    accepted = _invitation(survey, program, age=timedelta(days=3), email="accepted@example.com")
+    accepted.mark_used()
+
+    assert list(program.outstanding_invitations) == [older, newer]

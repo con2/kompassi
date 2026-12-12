@@ -2455,6 +2455,11 @@ const translations: Translations = {
           helpText:
             "Om markerat kan programförslag och svar på programformulär inte raderas via användargränssnittet. Använd detta för att skydda mot oavsiktlig radering.",
         },
+        invitationReminderDays: {
+          title: "Påminnelse om inbjudan efter (dagar)",
+          helpText:
+            "Programvärdar som inte har accepterat sin inbjudan får en påminnelse per e-post efter så här många dagar. Ange 0 för att inte skicka påminnelser. Att skicka en inbjudan på nytt för hand räknas som påminnelsen.",
+        },
       },
     },
   },
@@ -3275,6 +3280,7 @@ const translations: Translations = {
     ),
     attributes: {
       createdAt: "Skapad",
+      remindedAt: "Påmind",
       email: "E-postadress",
       count: (numInvitations: number) =>
         numInvitations === 1 ? (
