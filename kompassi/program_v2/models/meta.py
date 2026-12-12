@@ -29,10 +29,9 @@ from kompassi.involvement.models.registry import Registry
 
 
 class ProgramV2EventMeta(ContactEmailMixin, EventMetaBase):
-    is_accepting_feedback = models.BooleanField(
-        default=True,
-        verbose_name="Is accepting feedback",
-        help_text="If checked, feedback can be left for programs.",
+    is_feedback_visible_to_hosts = models.BooleanField(
+        default=False,
+        help_text="If enabled, program hosts can read the feedback given to their own program items.",
     )
 
     contact_email = models.CharField(
@@ -123,7 +122,6 @@ class ProgramV2EventMeta(ContactEmailMixin, EventMetaBase):
             event=event,
             defaults=dict(
                 admin_group=cls.get_or_create_groups(event, ("admins",))[0],
-                is_accepting_feedback=True,
                 contact_email="Dummy Program <program@example.com>",
                 guide_v2_embedded_url="https://example.com/guide",
                 default_registry=Registry.get_or_create_dummy()[0],
@@ -252,6 +250,25 @@ class ProgramV2EventMeta(ContactEmailMixin, EventMetaBase):
             app=DimensionApp.PROGRAM,
             purpose=SurveyPurpose.FOLLOWUP,
         )
+
+    @property
+    def feedback_form(self) -> Survey | None:
+        """
+        The form the audience gives feedback on program items with.
+        CreateProgramForm ensures there is at most one per event.
+        """
+        return Survey.objects.filter(
+            event=self.event,
+            app=DimensionApp.PROGRAM,
+            purpose=SurveyPurpose.FEEDBACK,
+        ).first()
+
+    @property
+    def active_feedback_form(self) -> Survey | None:
+        survey = self.feedback_form
+        if survey is None or not survey.is_active or not survey.languages.exists():
+            return None
+        return survey
 
     @property
     def schedule_url(self):

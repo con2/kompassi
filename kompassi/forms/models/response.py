@@ -356,7 +356,7 @@ class Response(models.Model):
         match self.survey.app:
             case DimensionApp.FORMS:
                 return f"{settings.KOMPASSI_V2_BASE_URL}/{self.survey.event.slug}/surveys/{self.survey.slug}/responses/{self.id}"
-            case DimensionApp.PROGRAM if self.survey.purpose == SurveyPurpose.FOLLOWUP:
+            case DimensionApp.PROGRAM if self.survey.purpose in (SurveyPurpose.FOLLOWUP, SurveyPurpose.FEEDBACK):
                 return f"{settings.KOMPASSI_V2_BASE_URL}/{self.survey.event.slug}/program-forms/{self.survey.slug}/responses/{self.id}"
             case DimensionApp.PROGRAM:
                 return f"{settings.KOMPASSI_V2_BASE_URL}/{self.survey.event.slug}/program-offers/{self.id}"

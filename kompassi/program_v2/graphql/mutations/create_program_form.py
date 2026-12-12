@@ -43,6 +43,13 @@ class CreateProgramForm(graphene.Mutation):
         purpose = SurveyPurpose(input.purpose) if input.purpose is not None else SurveyPurpose.DEFAULT
         app = DimensionApp.PROGRAM
 
+        if (
+            purpose == SurveyPurpose.FEEDBACK
+            and Survey.objects.filter(event=event, app=app, purpose=SurveyPurpose.FEEDBACK).exists()
+        ):
+            # Feedback is given at the URL of the program item, which cannot tell several forms apart.
+            raise ValueError("The event already has a program feedback form")
+
         if input.copy_from:
             source_event_slug, source_survey_slug = str(input.copy_from).split("/")
             source_survey = Survey.objects.get(

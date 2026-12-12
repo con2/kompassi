@@ -17,6 +17,7 @@ from kompassi.dimensions.models.enums import AnnotationFlags, DimensionApp
 from kompassi.forms.graphql.enums import CanResponsesBeDeletedType
 from kompassi.forms.graphql.response_full import FullResponseType
 from kompassi.forms.graphql.response_profile import ProfileResponseType
+from kompassi.forms.graphql.survey_full import FullSurveyType
 from kompassi.forms.models.response import Response
 from kompassi.graphql_api.language import DEFAULT_LANGUAGE
 from kompassi.involvement.graphql.invitation_full import FullInvitationType
@@ -49,9 +50,22 @@ class ProgramV2EventMetaType(DjangoObjectType):
 
     class Meta:
         model = ProgramV2EventMeta
-        fields = ("public_from", "protect_responses")
+        fields = ("public_from", "protect_responses", "is_feedback_visible_to_hosts")
 
     is_schedule_public = graphene.NonNull(graphene.Boolean)
+
+    @staticmethod
+    def resolve_feedback_form(meta: ProgramV2EventMeta, info):
+        """
+        The form the audience gives feedback on program items with, if the event has one.
+        Feedback is submitted with the `createProgramFeedback` mutation.
+        """
+        return meta.feedback_form
+
+    feedback_form = graphene.Field(
+        FullSurveyType,
+        description=normalize_whitespace(resolve_feedback_form.__doc__ or ""),
+    )
 
     @staticmethod
     def resolve_programs(

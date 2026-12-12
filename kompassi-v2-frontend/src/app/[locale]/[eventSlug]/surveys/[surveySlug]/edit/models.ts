@@ -6,5 +6,5 @@ export interface Survey {
   languages: {
     language: string;
   }[];
-  purpose: "DEFAULT" | "INVITE" | "FOLLOWUP";
+  purpose: "DEFAULT" | "INVITE" | "FOLLOWUP" | "FEEDBACK";
 }

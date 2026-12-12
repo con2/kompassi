@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
     from .meta import ProgramV2EventMeta
     from .program_dimension_value import ProgramDimensionValue
+    from .program_feedback import ProgramFeedback
     from .schedule_item import ScheduleItem
 
 
@@ -114,6 +115,7 @@ class Program(models.Model):
     # related fields
     dimensions: models.QuerySet[ProgramDimensionValue]
     involvements: models.QuerySet[Involvement]
+    feedback: models.QuerySet[ProgramFeedback]
     schedule_items: models.QuerySet[ScheduleItem]
     event_id: int
 
@@ -321,12 +323,55 @@ class Program(models.Model):
             )
         )
 
+    def get_feedback_form(self, request: HttpRequest | None = None) -> Survey | None:
+        """
+        The form feedback on this program item can currently be given with, if any.
+        A program item accepts feedback only after it has started.
+
+        :param request: Pass the request when there is one. A list of program items resolves this
+            for each item, and without the per-request cache each of them queries for the form.
+        """
+        if not self.cached_earliest_start_time or now() < self.cached_earliest_start_time:
+            return None
+
+        cache = getattr(request, "kompassi_cache", None)
+        if cache is not None:
+            return cache.for_event(self.event).active_program_feedback_form
+
+        return self.meta.active_feedback_form
+
+    def is_accepting_feedback(self, request: HttpRequest | None = None) -> bool:
+        return self.get_feedback_form(request) is not None
+
+    def can_feedback_be_read_by(self, request: HttpRequest) -> bool:
+        """
+        Program admins may always read the feedback given to a program item. Its hosts may
+        once the event has made feedback visible to hosts.
+        """
+        if is_graphql_allowed_for_model(
+            request.user,
+            instance=self,
+            app="program_v2",
+            operation="query",
+            field="feedback",
+        ):
+            return True
+
+        user = request.user
+        if not user.is_authenticated or not self.meta.is_feedback_visible_to_hosts:
+            return False
+
+        return self.active_program_hosts.filter(
+            person__user=user,
+            type=InvolvementType.PROGRAM_HOST,
+        ).exists()
+
     @property
-    def is_accepting_feedback(self) -> bool:
-        return bool(
-            self.meta.is_accepting_feedback
-            and self.cached_earliest_start_time
-            and now() >= self.cached_earliest_start_time
+    def current_feedback(self) -> models.QuerySet[ProgramFeedback]:
+        return (
+            self.feedback.filter(response__superseded_by=None)
+            .select_related("response__form")
+            .order_by("-response__revision_created_at")
         )
 
     @property

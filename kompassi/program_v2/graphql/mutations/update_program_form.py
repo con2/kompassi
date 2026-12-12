@@ -8,6 +8,7 @@ from kompassi.core.utils.form_utils import camel_case_keys_to_snake_case
 from kompassi.dimensions.models.enums import DimensionApp
 from kompassi.forms.graphql.mutations.update_survey import UpdateSurveyInput
 from kompassi.forms.graphql.survey_full import FullSurveyType
+from kompassi.forms.models.enums import SurveyPurpose
 from kompassi.forms.models.survey import Survey
 
 
@@ -23,6 +24,11 @@ class ProgramFormForm(django_forms.ModelForm):
     def from_form_data(cls, survey: Survey, form_data: dict[str, str]) -> Self:
         form_data = camel_case_keys_to_snake_case(form_data)
         return cls(form_data, instance=survey)
+
+
+class ProgramFeedbackFormForm(ProgramFormForm):
+    class Meta(ProgramFormForm.Meta):
+        fields = (*ProgramFormForm.Meta.fields, "login_required")
 
 
 class UpdateProgramForm(graphene.Mutation):
@@ -51,7 +57,9 @@ class UpdateProgramForm(graphene.Mutation):
             operation="update",
         )
 
-        form = ProgramFormForm.from_form_data(survey, form_data)
+        # Other program forms always require login (see Survey.with_mandatory_fields).
+        form_class = ProgramFeedbackFormForm if survey.purpose == SurveyPurpose.FEEDBACK else ProgramFormForm
+        form = form_class.from_form_data(survey, form_data)
         if not form.is_valid():
             raise django_forms.ValidationError(form.errors)  # type: ignore
 

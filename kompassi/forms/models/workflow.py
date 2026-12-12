@@ -265,6 +265,7 @@ class Workflow(pydantic.BaseModel, arbitrary_types_allowed=True):
 
     @classmethod
     def get_workflow(cls, survey: Survey):
+        from kompassi.program_v2.workflows.program_feedback import ProgramFeedbackWorkflow
         from kompassi.program_v2.workflows.program_followup import ProgramFollowupWorkflow
         from kompassi.program_v2.workflows.program_host_invitation import ProgramHostInvitationWorkflow
         from kompassi.program_v2.workflows.program_offer import ProgramOfferWorkflow
@@ -276,6 +277,8 @@ class Workflow(pydantic.BaseModel, arbitrary_types_allowed=True):
                 return ProgramHostInvitationWorkflow(survey=survey)
             case DimensionApp.PROGRAM, SurveyPurpose.FOLLOWUP:
                 return ProgramFollowupWorkflow(survey=survey)
+            case DimensionApp.PROGRAM, SurveyPurpose.FEEDBACK:
+                return ProgramFeedbackWorkflow(survey=survey)
             case _:
                 return cls(survey=survey)
 

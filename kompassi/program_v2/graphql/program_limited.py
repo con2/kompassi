@@ -96,20 +96,17 @@ class LimitedProgramType(DjangoObjectType):
     color = graphene.NonNull(graphene.String)
 
     @staticmethod
-    def resolve_is_accepting_feedback(program: Program, info, lang=DEFAULT_LANGUAGE):
+    def resolve_is_accepting_feedback(program: Program, info):
         """
-        A program item will only accept feedback after it has started.
-        In addition, the feedback facility may be turned off for the event.
+        A program item will only accept feedback after it has started,
+        and only if the event has an active feedback form.
         """
-        from kompassi.zombies.programme.models.programme import Programme
+        return program.is_accepting_feedback(info.context)
 
-        # TODO programme feedback is saved under V1 data model for now
-        return (
-            program.is_accepting_feedback
-            and Programme.objects.filter(category__event=program.event_id, slug=program.slug).exists()
-        )
-
-    is_accepting_feedback = graphene.NonNull(graphene.Boolean)
+    is_accepting_feedback = graphene.NonNull(
+        graphene.Boolean,
+        description=normalize_whitespace(resolve_is_accepting_feedback.__doc__ or ""),
+    )
 
     @staticmethod
     def resolve_is_cancelled(program: Program, info):

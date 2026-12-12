@@ -1692,25 +1692,27 @@ const translations: Translations = {
     feedback: {
       viewTitle: "Ge feedback",
       notAcceptingFeedback: "Den här programpunkten tar inte emot feedback.",
-      fields: {
-        feedback: {
-          title: "Feedback",
-          helpText:
-            "Hur tyckte du om programpunkten? Var konstruktiv och empatisk mot programvärdarna :) Din feedback delas med programvärdarna.",
-        },
-        kissa: {
-          title: "Vilket djur säger mjau?",
-          helpText: "Svara för att bevisa att du inte är en robot. Tips: Katt.",
-        },
-      },
       actions: {
         returnToProgram: "Tillbaka till programpunkten",
         submit: "Skicka feedback",
       },
-      anonymity: {
-        title: "Koppla ditt svar till dig",
-        description:
-          "Om du ger feedback medan du är inloggad kopplas ditt användarkonto till din feedback. Ditt användarkonto delas dock inte med programvärdarna.",
+      hostVisibilityNotice:
+        "Din feedback kan visas för programpunktens värdar utan att de får veta vem som gav den.",
+      responses: {
+        title: "Mottagen feedback",
+        adminMessage:
+          "Feedbacken som publiken har gett till den här programpunkten.",
+        notVisible: {
+          title: "Feedbacken är inte tillgänglig",
+          message:
+            "Feedbacken som getts till den här programpunkten visas inte för dig. Antingen är du inte värd för programpunkten, eller så har evenemanget ännu inte gjort feedbacken tillgänglig för programvärdarna.",
+        },
+        empty: "Den här programpunkten har inte fått någon feedback ännu.",
+        tableFooter: (count: number) =>
+          count === 1 ? "En feedback." : `${count} feedbacksvar.`,
+        actions: {
+          viewFeedback: "Feedback",
+        },
       },
       thankYou: {
         title: "Tack för din feedback!",
@@ -1818,6 +1820,10 @@ const translations: Translations = {
             FOLLOWUP: {
               title: "Uppföljning till programvärdar",
               shortTitle: "Uppföljning",
+            },
+            FEEDBACK: {
+              title: "Programfeedback",
+              shortTitle: "Feedback",
             },
           },
         },
@@ -2454,6 +2460,11 @@ const translations: Translations = {
           title: "Skydda programförslag och svar",
           helpText:
             "Om markerat kan programförslag och svar på programformulär inte raderas via användargränssnittet. Använd detta för att skydda mot oavsiktlig radering.",
+        },
+        isFeedbackVisibleToHosts: {
+          title: "Programfeedback visas för programvärdarna",
+          helpText:
+            "Om markerat kan programvärdarna läsa feedbacken som getts till deras egna programpunkter. De får inte veta vem som gav feedbacken.",
         },
       },
     },

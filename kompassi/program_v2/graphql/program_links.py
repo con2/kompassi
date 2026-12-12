@@ -190,8 +190,10 @@ class ProgramLink(graphene.ObjectType):
                 else:
                     href = program.annotations.get(link_annotation, "")
             case ProgramLinkType.FEEDBACK:
-                if program.is_accepting_feedback:
-                    href = program.annotations.get(link_annotation, "")
+                if program.is_accepting_feedback(request):
+                    href = program.annotations.get(link_annotation, "") or (
+                        settings.KOMPASSI_V2_BASE_URL + f"/{event.slug}/programs/{program.slug}/feedback"
+                    )
                 else:
                     href = None
             case ProgramLinkType.GUIDE_V2_LIGHT:

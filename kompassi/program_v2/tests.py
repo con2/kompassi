@@ -1,26 +1,36 @@
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.db import transaction
 from django.test import RequestFactory
 from django.utils.timezone import now
 
+from kompassi.access.cbac import CBACPermissionDenied
+from kompassi.access.models.cbac_entry import CBACEntry
 from kompassi.access.models.email_alias_domain import EmailAliasDomain
+from kompassi.core.middleware import RequestLocalCache
 from kompassi.core.models.person import Person
 from kompassi.dimensions.models.annotation import Annotation
 from kompassi.dimensions.models.dimension import Dimension
 from kompassi.dimensions.models.dimension_value import DimensionValue
 from kompassi.dimensions.models.enums import AnnotationAppliesTo, AnnotationDataType, DimensionApp
 from kompassi.dimensions.models.universe_annotation import UniverseAnnotation
+from kompassi.event_log_v2.models.entry import Entry
+from kompassi.forms.graphql.mutations.create_survey_response import CreateSurveyResponse
 from kompassi.forms.models.enums import SurveyPurpose
 from kompassi.forms.models.form import Form
 from kompassi.forms.models.response import Response
 from kompassi.forms.models.survey import Survey
+from kompassi.graphql_api.schema import schema
 from kompassi.involvement.models.enums import InvolvementType
 from kompassi.involvement.models.involvement import Involvement
 
 from ..forms.utils.extract_annotations import extract_annotations_from_responses
 from .filters import ProgramFilters
+from .graphql.mutations.feedback import CreateProgramFeedback
 from .models.meta import ProgramV2EventMeta
 from .models.program import Program
 from .models.schedule_item import ScheduleItem
@@ -751,3 +761,397 @@ def test_program_followup_is_for_hosts_and_passes_values_to_their_involvements(m
     host_involvement.is_active = False
     host_involvement.save(update_fields=["is_active"])
     assert not followup.workflow.response_can_be_edited_by_owner(edited, request_by(host))
+
+
+def _feedback_request(user=None):
+    request = RequestFactory().post("/graphql")
+    request.user = user if user is not None else AnonymousUser()
+    request.kompassi_cache = RequestLocalCache(request)  # type: ignore
+    return request
+
+
+def _feedback_person(username: str) -> Person:
+    user = get_user_model().objects.create(username=username)
+    return Person.objects.create(
+        user=user,
+        first_name=username.title(),
+        surname="Testinen",
+        email=f"{username}@example.com",
+    )
+
+
+def _feedback_program(event, slug: str, start_time: datetime) -> Program:
+    program = Program(event=event, slug=slug, title=slug.title())
+    program.save()
+    schedule_item = ScheduleItem(
+        program=program,
+        start_time=start_time,
+        duration=timedelta(hours=1),
+    ).with_mandatory_fields()
+    schedule_item.save()
+    program.refresh_cached_fields()
+    return program
+
+
+def _feedback_form(event, anonymity: str = "SOFT") -> Survey:
+    survey = Survey(
+        event=event,
+        slug="program-feedback",
+        app=DimensionApp.PROGRAM,
+        purpose=SurveyPurpose.FEEDBACK,
+        anonymity=anonymity,
+        active_from=now() - timedelta(days=1),
+    )
+    survey.with_mandatory_fields().save()
+    survey.workflow.handle_new_survey()
+    Form(
+        event=event,
+        survey=survey,
+        language="en",
+        fields=[dict(slug="feedback", title="Feedback", type="MultiLineText", required=True)],
+    ).save()
+    return survey
+
+
+def _give_feedback(program: Program, request, text: str = "Great program!"):
+    return CreateProgramFeedback.mutate(
+        None,
+        SimpleNamespace(context=request),
+        SimpleNamespace(
+            event_slug=program.event.slug,
+            program_slug=program.slug,
+            locale="en",
+            form_data={"feedback": text},
+        ),  # type: ignore
+    )
+
+
+def _host(program: Program, person: Person) -> Involvement:
+    return Involvement.objects.create(
+        universe=program.event.involvement_universe,
+        person=person,
+        program=program,
+        app=DimensionApp.PROGRAM,
+        type=InvolvementType.PROGRAM_HOST,
+        registry=program.meta.default_registry,
+        is_active=True,
+    )
+
+
+@pytest.mark.django_db
+def test_program_is_accepting_feedback():
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+
+    started = _feedback_program(event, "started", now() - timedelta(hours=2))
+    upcoming = _feedback_program(event, "upcoming", now() + timedelta(hours=2))
+
+    # no feedback form
+    assert not started.is_accepting_feedback()
+
+    survey = _feedback_form(event)
+    assert survey.universe == event.program_universe
+    assert survey.involvement_type is None
+    assert not survey.login_required
+
+    assert started.is_accepting_feedback()
+    assert started.is_accepting_feedback(_feedback_request())
+    assert not upcoming.is_accepting_feedback()
+
+    # inactive feedback form
+    survey.active_from = None
+    survey.save()
+    assert not started.is_accepting_feedback()
+    assert not started.is_accepting_feedback(_feedback_request())
+
+    # active feedback form without language versions
+    survey.active_from = now() - timedelta(days=1)
+    survey.save()
+    survey.languages.all().delete()
+    assert not started.is_accepting_feedback()
+
+
+@pytest.mark.django_db
+def test_create_program_feedback(monkeypatch):
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+    respondent = _feedback_person("respondent")
+
+    started = _feedback_program(event, "started", now() - timedelta(hours=2))
+    other = _feedback_program(event, "other", now() - timedelta(hours=2))
+    upcoming = _feedback_program(event, "upcoming", now() + timedelta(hours=2))
+
+    # refused without a feedback form
+    with pytest.raises(Exception, match="not accepting feedback"):
+        _give_feedback(started, _feedback_request())
+
+    survey = _feedback_form(event)
+    notified: list = []
+    monkeypatch.setattr(
+        type(survey.workflow),
+        "notify_subscribers",
+        lambda self, response, old_version=None: notified.append(response.id),
+    )
+
+    # refused before the program starts
+    with pytest.raises(Exception, match="not accepting feedback"):
+        _give_feedback(upcoming, _feedback_request())
+
+    # anonymous
+    _give_feedback(started, _feedback_request(), "Anonymous feedback")
+    (anonymous_feedback,) = started.feedback.all()
+    assert anonymous_feedback.response.form_data == {"feedback": "Anonymous feedback"}
+    assert anonymous_feedback.response.revision_created_by is None
+
+    # logged in
+    _give_feedback(other, _feedback_request(respondent.user), "Named feedback")
+    (named_feedback,) = other.feedback.all()
+    assert named_feedback.response.revision_created_by == respondent.user
+    assert named_feedback.response.original_created_by == respondent.user
+    assert named_feedback.response.admin_url.endswith(
+        f"/program-forms/program-feedback/responses/{named_feedback.response.id}"
+    )
+
+    assert started.feedback.count() == 1
+    assert notified == [anonymous_feedback.response.id, named_feedback.response.id]
+    assert not event.involvements.exists()
+
+    # the limit is per program item
+    survey.max_responses_per_user = 1
+    survey.save()
+    with pytest.raises(Exception, match="Maximum number of responses"):
+        _give_feedback(other, _feedback_request(respondent.user))
+    _give_feedback(started, _feedback_request(respondent.user))
+
+    # owner cannot edit a feedback response
+    survey.responses_editable_until = now() + timedelta(days=1)
+    survey.save()
+    assert not survey.workflow.response_can_be_edited_by_owner(
+        named_feedback.response,
+        _feedback_request(respondent.user),
+    )
+
+    survey.login_required = True
+    survey.save()
+    with pytest.raises(Exception, match="Login required"):
+        _give_feedback(started, _feedback_request())
+
+    # feedback must be given at a program item, not through the generic survey endpoint
+    survey.max_responses_per_user = 0
+    survey.save()
+    with pytest.raises(Exception, match="Special purpose surveys"):
+        CreateSurveyResponse.mutate(
+            None,
+            SimpleNamespace(context=_feedback_request(respondent.user)),
+            SimpleNamespace(
+                locale="en",
+                event_slug=event.slug,
+                survey_slug=survey.slug,
+                edit_response_id=None,
+                form_data={"feedback": "Sneaky"},
+            ),  # type: ignore
+        )
+
+
+@pytest.mark.django_db
+def test_hard_anonymous_program_feedback_is_not_linked_to_user(monkeypatch):
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+    respondent = _feedback_person("respondent")
+    program = _feedback_program(event, "started", now() - timedelta(hours=2))
+    survey = _feedback_form(event, anonymity="HARD")
+    monkeypatch.setattr(type(survey.workflow), "notify_subscribers", lambda *args, **kwargs: None)
+
+    _give_feedback(program, _feedback_request(respondent.user))
+
+    (feedback,) = program.feedback.all()
+    assert feedback.response.revision_created_by is None
+    assert feedback.response.original_created_by is None
+    assert feedback.response.ip_address == ""
+
+
+@pytest.mark.django_db
+def test_only_one_program_feedback_form_per_event():
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+    admin = _feedback_person("admin")
+    CBACEntry.objects.create(
+        user=admin.user,
+        claims={"event": event.slug, "app": "program_v2"},
+        valid_from=now() - timedelta(days=1),
+        valid_until=now() + timedelta(days=1),
+    )
+
+    def create(slug: str):
+        return schema.execute(
+            """
+              mutation CreateFeedbackForm($input: CreateProgramFormInput!) {
+                createProgramForm(input: $input) {
+                  survey {
+                    slug
+                  }
+                }
+              }
+            """,
+            variables=dict(input=dict(eventSlug=event.slug, surveySlug=slug, purpose="FEEDBACK")),
+            context_value=_feedback_request(admin.user),
+        )
+
+    result = create("feedback")
+    assert not result.errors
+    assert meta.feedback_form is not None
+    assert meta.feedback_form.slug == "feedback"
+
+    result = create("more-feedback")
+    assert result.errors
+    assert "already has a program feedback form" in result.errors[0].message
+    assert not Survey.objects.filter(event=event, slug="more-feedback").exists()
+
+
+@pytest.mark.django_db
+def test_login_required_can_be_set_on_feedback_forms_only():
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+    admin = _feedback_person("admin")
+    CBACEntry.objects.create(
+        user=admin.user,
+        claims={"event": event.slug, "app": "program_v2"},
+        valid_from=now() - timedelta(days=1),
+        valid_until=now() + timedelta(days=1),
+    )
+
+    feedback = _feedback_form(event)
+    offer = Survey(event=event, slug="offer", app=DimensionApp.PROGRAM, purpose=SurveyPurpose.DEFAULT)
+    offer.with_mandatory_fields().save()
+
+    def update(survey: Survey, form_data: dict[str, str]):
+        result = schema.execute(
+            """
+              mutation UpdateProgramForm($input: UpdateSurveyInput!) {
+                updateProgramForm(input: $input) {
+                  survey {
+                    loginRequired
+                  }
+                }
+              }
+            """,
+            variables=dict(input=dict(eventSlug=event.slug, surveySlug=survey.slug, formData=form_data)),
+            context_value=_feedback_request(admin.user),
+        )
+        assert not result.errors
+        return result.data["updateProgramForm"]["survey"]["loginRequired"]
+
+    assert not feedback.login_required
+    assert update(feedback, {"loginRequired": "on"})
+
+    # an unchecked checkbox is absent from the form data
+    assert not update(feedback, {})
+
+    assert update(offer, {})
+
+
+PROGRAM_FEEDBACK_QUERY = """
+  query ProgramFeedback($eventSlug: String!, $programSlug: String!) {
+    event(slug: $eventSlug) {
+      program {
+        program(slug: $programSlug) {
+          canReadFeedback
+          feedback {
+            createdAt
+            language
+            values
+            fields
+          }
+        }
+      }
+    }
+  }
+"""
+
+
+def _read_feedback(program: Program, user):
+    result = schema.execute(
+        PROGRAM_FEEDBACK_QUERY,
+        variables=dict(eventSlug=program.event.slug, programSlug=program.slug),
+        context_value=_feedback_request(user),
+    )
+    data = result.data["event"]["program"]["program"] if result.data and result.data["event"] else None
+    return data, result.errors
+
+
+@pytest.mark.django_db
+def test_reading_program_feedback(monkeypatch):
+    # a refusal is recorded in the event log
+    Entry.ensure_partitions()
+
+    meta, _ = ProgramV2EventMeta.get_or_create_dummy()
+    event = meta.event
+
+    host = _feedback_person("host")
+    other_host = _feedback_person("otherhost")
+    former_host = _feedback_person("formerhost")
+    admin = _feedback_person("admin")
+    respondent = _feedback_person("respondent")
+    CBACEntry.objects.create(
+        user=admin.user,
+        claims={"event": event.slug, "app": "program_v2"},
+        valid_from=now() - timedelta(days=1),
+        valid_until=now() + timedelta(days=1),
+    )
+
+    program = _feedback_program(event, "hosted", now() - timedelta(hours=2))
+    other_program = _feedback_program(event, "other", now() - timedelta(hours=2))
+    _host(program, host)
+    _host(other_program, other_host)
+    former_involvement = _host(program, former_host)
+    former_involvement.is_active = False
+    former_involvement.save(update_fields=["is_active"])
+
+    # the respondent is known and the form would show the full profile to an admin
+    survey = _feedback_form(event, anonymity="FULL_PROFILE")
+    monkeypatch.setattr(type(survey.workflow), "notify_subscribers", lambda *args, **kwargs: None)
+    _give_feedback(program, _feedback_request(respondent.user), "For the hosted program")
+    _give_feedback(other_program, _feedback_request(respondent.user), "For the other program")
+
+    # the switch is off: hosts are refused, the admin is not
+    assert not program.can_feedback_be_read_by(_feedback_request(host.user))
+    data, errors = _read_feedback(program, host.user)
+    assert errors
+    assert isinstance(errors[0].original_error, CBACPermissionDenied)
+
+    data, errors = _read_feedback(program, admin.user)
+    assert not errors
+    assert data["canReadFeedback"]
+    assert [feedback["values"] for feedback in data["feedback"]] == [{"feedback": "For the hosted program"}]
+
+    meta.is_feedback_visible_to_hosts = True
+    meta.save(update_fields=["is_feedback_visible_to_hosts"])
+    program = Program.objects.get(pk=program.pk)
+    other_program = Program.objects.get(pk=other_program.pk)
+
+    # the switch is on: a host sees the feedback of their own program item only
+    data, errors = _read_feedback(program, host.user)
+    assert not errors
+    assert data["canReadFeedback"]
+    (feedback,) = data["feedback"]
+    assert feedback["values"] == {"feedback": "For the hosted program"}
+    assert feedback["language"] == "en"
+    assert [field["slug"] for field in feedback["fields"]] == ["feedback"]
+    assert set(feedback) == {"createdAt", "language", "values", "fields"}
+
+    assert not other_program.can_feedback_be_read_by(_feedback_request(host.user))
+    assert _read_feedback(other_program, host.user)[1]
+    assert not program.can_feedback_be_read_by(_feedback_request(other_host.user))
+    assert not program.can_feedback_be_read_by(_feedback_request(former_host.user))
+    assert not program.can_feedback_be_read_by(_feedback_request(respondent.user))
+    assert not program.can_feedback_be_read_by(_feedback_request())
+    assert _read_feedback(program, None)[1]
+
+
+def test_program_feedback_type_exposes_no_respondent_data():
+    """
+    Hosts must not learn who gave the feedback, whatever the anonymity setting of the form.
+    A new field on the type must be reviewed against that before it is added here.
+    """
+    feedback_type = schema.graphql_schema.type_map["ProgramFeedbackType"]
+    assert set(feedback_type.fields) == {"createdAt", "language", "values", "fields"}  # type: ignore

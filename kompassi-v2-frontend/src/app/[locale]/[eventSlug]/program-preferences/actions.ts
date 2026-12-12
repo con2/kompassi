@@ -12,6 +12,7 @@ const mutation = graphql(`
         publicFrom
         isSchedulePublic
         protectResponses
+        isFeedbackVisibleToHosts
       }
     }
   }
@@ -30,6 +31,9 @@ export async function updateProgramPreferences(
   const protectResponses = decodeBoolean(
     (formData.get("protectResponses") as string | null) || "false",
   );
+  const isFeedbackVisibleToHosts = decodeBoolean(
+    (formData.get("isFeedbackVisibleToHosts") as string | null) || "false",
+  );
 
   await getClient().mutate({
     mutation,
@@ -38,6 +42,7 @@ export async function updateProgramPreferences(
         eventSlug,
         publicFrom,
         protectResponses,
+        isFeedbackVisibleToHosts,
       },
     },
   });

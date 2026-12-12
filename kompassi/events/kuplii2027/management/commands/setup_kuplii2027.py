@@ -187,7 +187,6 @@ class Setup:
             defaults=dict(
                 admin_group=admin_group,
                 contact_email="Tampere Kupliin ohjelmatiimi <ohjelma@tamperekuplii.fi>",
-                is_accepting_feedback=False,
                 default_registry=Registry.objects.get_or_create(
                     scope=self.organization.scope,
                     slug="volunteers",
