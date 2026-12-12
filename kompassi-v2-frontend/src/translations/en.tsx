@@ -2648,6 +2648,34 @@ const translations = {
         (total {totalCount}).
       </>
     ),
+    copyDimensions: {
+      open: "Copy from another event or survey…",
+      title: "Copy dimensions",
+      source: {
+        label: "Copy from",
+        submit: "Choose",
+        noSources:
+          "There are no other events or surveys whose dimensions you could copy.",
+        notFound:
+          "The dimensions to copy from were not found, or you do not have access to them.",
+        change: "Choose another source",
+      },
+      dimensions: {
+        title: (sourceTitle: string) => <>Dimensions of {sourceTitle}</>,
+        description:
+          "Nothing that already exists here is changed or removed. A dimension that already exists here keeps its settings and only gains the values it lacks.",
+        nothingToCopy: "There is nothing to copy from this source.",
+        status: {
+          newDimension: (countValues: number) =>
+            `New dimension, ${countValues} value${countValues === 1 ? "" : "s"}`,
+          newValues: (countValues: number) =>
+            `${countValues} new value${countValues === 1 ? "" : "s"}`,
+          upToDate: "Nothing to copy",
+        },
+      },
+      submit: "Copy selected",
+      cancel: "Cancel",
+    },
     dimensionTableFooter: (countDimensions: number, countValues: number) => (
       <>
         Total {countDimensions} dimension{countDimensions === 1 ? "" : "s"},{" "}

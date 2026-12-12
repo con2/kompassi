@@ -196,3 +196,35 @@ export async function reorderDimensionValues(
   // TODO(#565)
   console.log("reorderDimensionValues", scopeSlug, dimensionSlug, valueSlugs);
 }
+
+const copyDimensionsMutation = graphql(`
+  mutation CopyInvolvementDimensions($input: CopyDimensionsInput!) {
+    copyDimensions(input: $input) {
+      created
+    }
+  }
+`);
+
+export async function copyDimensions(
+  locale: string,
+  scopeSlug: string,
+  sourceScopeSlug: string,
+  sourceUniverseSlug: string,
+  formData: FormData,
+) {
+  await getClient().mutate({
+    mutation: copyDimensionsMutation,
+    variables: {
+      input: {
+        sourceScopeSlug,
+        sourceUniverseSlug,
+        targetScopeSlug: scopeSlug,
+        targetUniverseSlug: universeSlug,
+        dimensionSlugs: formData.getAll("dimensionSlugs").map(String),
+      },
+    },
+  });
+
+  revalidatePath(`/${locale}/${scopeSlug}/involvement-dimensions`);
+  redirect(`/${scopeSlug}/involvement-dimensions`);
+}

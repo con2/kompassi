@@ -70,6 +70,9 @@ class RequestLocalCache:
         self._universe_cache: dict[int, UniverseCache] = {}
         # event id -> UniverseCache
         self._program_universe_cache: dict[int, UniverseCache] = {}
+        # Denials are memoized here and must never be added to granted_claimses: a denied
+        # claim set that is a subset of a later one would grant the later one.
+        self._cbac_results: dict[frozenset[tuple[str, str]], bool] = {}
 
     def for_event(self, event: Event) -> EventCache:
         if event.slug not in self._event_cache:
@@ -93,37 +96,31 @@ class RequestLocalCache:
         return self._program_universe_cache[event.id]
 
     @cached_property
-    def cbac_permissions(self) -> dict[frozenset[tuple[str, str]], bool]:
+    def granted_claimses(self) -> tuple[frozenset[tuple[str, str]], ...]:
         from kompassi.access.models.cbac_entry import CBACEntry
 
-        return {
-            frozenset((k, v) for k, v in claims.items()): True
+        return tuple(
+            frozenset(claims.items())
             for claims in CBACEntry.get_entries(self.request.user).values_list("claims", flat=True)
-        }
+        )
 
     def has_cbac_permission(self, claims: dict[str, str]) -> bool:
         """
         If you are testing multiple permissions during a single request,
         use this method to cache permissions.
         """
-        action_pairs = frozenset((k, v) for k, v in claims.items())
+        action_pairs = frozenset(claims.items())
 
-        if action_pairs in self.cbac_permissions:
-            return True
+        is_allowed = self._cbac_results.get(action_pairs)
+        if is_allowed is None:
+            is_allowed = any(granted.issubset(action_pairs) for granted in self.granted_claimses)
+            self._cbac_results[action_pairs] = is_allowed
 
-        for permission_pairs in self.cbac_permissions:
-            if permission_pairs.issubset(action_pairs):
-                self.cbac_permissions[permission_pairs] = True
-                return True
-
-        self.cbac_permissions[action_pairs] = False
-        return False
+        return is_allowed
 
     def mock_permissions(self, *claimses: dict[str, str]) -> None:
-        self.cbac_permissions = {}
-        for claims in claimses:
-            action_pairs = frozenset((k, v) for k, v in claims.items())
-            self.cbac_permissions[action_pairs] = True
+        self.granted_claimses = tuple(frozenset(claims.items()) for claims in claimses)
+        self._cbac_results.clear()
 
     def is_allowed(
         self,

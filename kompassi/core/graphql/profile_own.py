@@ -2,6 +2,7 @@ import graphene
 
 from kompassi.core.models import Person
 from kompassi.core.utils import normalize_whitespace
+from kompassi.dimensions.graphql.profile_meta import DimensionsProfileMeta, DimensionsProfileMetaType
 from kompassi.forms.graphql.keypair import KeyPairType
 from kompassi.forms.graphql.meta import FormsProfileMetaType
 from kompassi.forms.models.keypair import KeyPair
@@ -31,6 +32,18 @@ class OwnProfileType(LimitedProfileType):
     forms = graphene.Field(
         graphene.NonNull(FormsProfileMetaType),
         description=normalize_whitespace(resolve_forms.__doc__ or ""),
+    )
+
+    @staticmethod
+    def resolve_dimensions(person: Person, info):
+        """
+        Namespace for queries related to dimensions and the current user.
+        """
+        return DimensionsProfileMeta(person)
+
+    dimensions = graphene.Field(
+        graphene.NonNull(DimensionsProfileMetaType),
+        description=normalize_whitespace(resolve_dimensions.__doc__ or ""),
     )
 
     @staticmethod

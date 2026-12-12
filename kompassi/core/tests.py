@@ -516,3 +516,19 @@ def test_merge_people_collapses_shared_qualifications():
 
     assert set(survivor.qualifications.values_list("qualification__slug", flat=True)) == {"shared", "only-dup"}
     assert survivor.qualifications.count() == 2
+
+
+def test_request_cache_denial_does_not_grant_later_superset():
+    from kompassi.core.middleware import RequestLocalCache
+
+    cache = RequestLocalCache(None)  # type: ignore
+    cache.mock_permissions(dict(app="forms", event="granted-event"))
+
+    denied = dict(app="forms", event="other-event", operation="query")
+    assert not cache.has_cbac_permission(denied)
+
+    # A superset of the claims denied above, matching no granted claim set either.
+    assert not cache.has_cbac_permission(dict(denied, slug="some-survey"))
+
+    assert cache.has_cbac_permission(dict(app="forms", event="granted-event", operation="query"))
+    assert not cache.has_cbac_permission(denied)
