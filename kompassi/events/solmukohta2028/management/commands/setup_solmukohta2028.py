@@ -175,7 +175,7 @@ class Setup:
             GroupEmailAliasGrant.ensure(
                 organizer_group,
                 EmailAliasDomain.objects.get(domain_name=domain_name),
-                [EmailAliasVariant.CUSTOM_FIRSTNAME_LASTNAME],
+                [EmailAliasVariant.FIRSTNAME_LASTNAME],
             )
 
         # Lets ropecon-aliases read the organizer group's members and the solmukohta.eu alias

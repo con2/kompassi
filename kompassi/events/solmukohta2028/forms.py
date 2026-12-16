@@ -13,16 +13,10 @@ class SignupExtraForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False
-        self.helper.layout = Layout(
-            Fieldset(
-                "Additional information",
-                "email_alias",
-            ),
-        )
 
     class Meta:
         model = SignupExtra
-        fields = ("email_alias",)
+        fields = ()
 
 
 class OrganizerSignupForm(forms.ModelForm, AlternativeFormMixin):
@@ -65,16 +59,10 @@ class OrganizerSignupExtraForm(forms.ModelForm, AlternativeFormMixin):
         super().__init__(*args, **kwargs)
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False
-        self.helper.layout = Layout(
-            Fieldset(
-                "Email alias",
-                "email_alias",
-            ),
-        )
 
     class Meta:
         model = SignupExtra
-        fields = ("email_alias",)
+        fields = ()
 
     def get_excluded_field_defaults(self):
         return dict()
