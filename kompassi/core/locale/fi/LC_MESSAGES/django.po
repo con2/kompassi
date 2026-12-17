@@ -276,6 +276,10 @@ msgstr "Ole hyvä ja korjaa lomakkeen virheet."
 msgid "Please correct the invalid fields."
 msgstr "Ole hyvä ja korjaa virheelliset kentät."
 
+#: templates/core_personify_view.pug
+msgid "Please fill in your contact information"
+msgstr "Ole hyvä ja täytä yhteystietosi"
+
 #: templates/core_registration_view.pug
 msgid "Please note that creating an account takes a while. Please press the Sign up button only once."
 msgstr "Huomaathan, että tunnuksen luonnissa kestää hetken. Painathan Luo tunnus -nappia vain kerran."

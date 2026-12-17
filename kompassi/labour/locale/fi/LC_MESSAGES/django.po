@@ -38,6 +38,10 @@ msgstr "Käyttöaika alkaa"
 msgid "Active until"
 msgstr "Käyttöaika päättyy"
 
+#: templates/labour_qualifications_fragment.pug
+msgid "Add"
+msgstr "Lisää"
+
 #: templates/labour_admin_jobcategories_view.pug templates/labour_admin_jobcategory_view.pug
 msgid "Add job category"
 msgstr "Lisää tehtäväalue"
@@ -58,6 +62,10 @@ msgstr "Hakemus lähetetty"
 msgid "Applications"
 msgstr "Hakemukset"
 
+#: templates/labour_profile_signups_view.pug
+msgid "Applications to upcoming events"
+msgstr "Hakemukset tuleviin tapahtumiin"
+
 #: templates/labour_event_box.pug views/public_views.py
 msgid "Apply for volunteer work"
 msgstr "Hae vapaaehtoistyöhön"
@@ -77,6 +85,10 @@ msgstr "Saapunut tapahtumaan"
 #: templates/labour_profile_shifts_table.pug
 msgid "at"
 msgstr "klo"
+
+#: templates/labour_person_qualification_fragment.pug templates/labour_signup_view.pug
+msgid "Cancel"
+msgstr "Peruuta"
 
 #: models/constants.py
 msgid "Cancelled"
@@ -106,6 +118,10 @@ msgstr "Lukumäärä"
 msgid "Dashboard"
 msgstr "Kojelauta"
 
+#: templates/labour_profile_signups_view.pug
+msgid "Dates"
+msgstr "Ajankohta"
+
 #: models/job_category.py models/survey.py
 msgid "Description"
 msgstr "Kuvaus"
@@ -113,6 +129,10 @@ msgstr "Kuvaus"
 #: models/constants.py
 msgid "Did not show up"
 msgstr "Jätti saapumatta paikalle"
+
+#: templates/labour_qualifications_fragment.pug
+msgid "Do you have any of the following qualifications?"
+msgstr "Onko sinulla jokin seuraavista pätevyyksistä?"
 
 #: templates/labour_admin_shifts_table.pug templates/labour_admin_signup_views/shifts_tab.pug templates/labour_profile_shifts_table.pug
 msgid "Duration"
@@ -125,6 +145,10 @@ msgstr "Muokkaa"
 #: templates/labour_profile_signup_box.pug
 msgid "Edit application"
 msgstr "Muokkaa hakemusta"
+
+#: templates/labour_qualifications_fragment.pug
+msgid "Edit details..."
+msgstr "Muokkaa tietoja..."
 
 #: templates/labour_admin_jobcategories_view.pug views/labour_admin_menu_items.py
 msgid "Edit job categories"
@@ -141,6 +165,18 @@ msgstr "Sulje heti"
 #: templates/labour_admin_signup_views/shifts_tab.pug
 msgid "Ending time"
 msgstr "Päättymisaika"
+
+#: templates/labour_qualifications_fragment.pug
+msgid "Enter details..."
+msgstr "Ilmoita tiedot..."
+
+#: templates/labour_profile_signups_view.pug
+msgid "Event"
+msgstr "Tapahtuma"
+
+#: templates/labour_profile_signups_view.pug
+msgid "Events in total: %(count)s"
+msgstr "Tapahtumia yhteensä: %(count)s"
 
 #: templates/labour_admin_shifts_view.pug
 msgid "Export"
@@ -182,6 +218,10 @@ msgstr "Tässä voit asettaa työvoimahaun alkamis- ja päättymisajat. Työvoim
 msgid "If the <em>Registration starts</em> field is empty, the signup form will stay closed. If the <em>Registration starts</em> is set but the <em>Registration closes</em> field is empty, the signup form will stay open once the beginning of the application period has been reached."
 msgstr "Mikäli alkamisaikaa ei ole asetettu, työvoimahaku pysyy suljettuna. Mikäli alkamisaika on asetettu mutta päättymisaikaa ei ole asetettu, työvoimahaku pysyy avauduttuaan avoimena."
 
+#: templates/labour_signup_view.pug
+msgid "If you have, for example, a category B or C driving licence, a security steward licence, a first aid certificate or a hygiene passport that is not shown here, please add your qualifications to your profile."
+msgstr "Mikäli sinulla on esimerkiksi B- tai C-ajokortti, JV-kortti, EA1- tai EA2-kortti tai hygieniapassi, mutta se ei näy tässä, ilmoitathan pätevyyksistäsi profiilissasi."
+
 #: templates/labour_profile_signup_box.pug
 msgid "If you wish to cancel your application, please let us know by email: <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>."
 msgstr "Jos haluat perua hakemuksen, ilmoita siitä sähköpostitse: <a href=\"mailto:%(contact_email)s\">%(contact_email)s</a>."
@@ -210,6 +250,10 @@ msgstr "Tehtäväalueisiin, jotka eivät ole julkisessa haussa, ei voi hakea tav
 msgid "Job category"
 msgstr "Tehtäväalue"
 
+#: models/signup.py templates/labour_profile_signups_view.pug
+msgid "Job title"
+msgstr "Tehtävänimike"
+
 #: views/labour_admin_menu_items.py
 msgid "Mass messages"
 msgstr "Viestien lähetys"
@@ -234,9 +278,17 @@ msgstr "Uusi"
 msgid "No"
 msgstr "Ei"
 
+#: templates/labour_signup_view.pug
+msgid "No qualifications."
+msgstr "Ei pätevyyksiä."
+
 #: templates/labour_admin_signup_views/shifts_tab.pug
 msgid "No shifts."
 msgstr "Ei työvuoroja."
+
+#: templates/labour_profile_signups_view.pug
+msgid "No volunteer work applications"
+msgstr "Ei työvoima&shy;hakemuksia"
 
 #: templates/labour_profile_signup_cancel_modal.pug
 msgid "No, do not cancel the application"
@@ -273,9 +325,17 @@ msgstr "Henkilöstöluokat"
 msgid "Please check the form."
 msgstr "Ole hyvä ja tarkista lomake."
 
+#: forms.py
+msgid "Positions"
+msgstr "Tehtävät"
+
 #: models/signup.py
 msgid "Positions applied for"
 msgstr "Haetut tehtävät"
+
+#: models/signup.py
+msgid "Positions to apply for"
+msgstr "Haettavat tehtävät"
 
 #: templates/labour_admin_signups_view.pug
 msgid "Print work certificates"
@@ -286,6 +346,10 @@ msgstr "Tulosta työtodistukset"
 msgid "Printed %(now)s."
 msgstr "Tulostettu %(now)s."
 
+#: models/signup.py
+msgid "Printed on the badge etc. If left empty, set automatically based on the accepted job categories."
+msgstr "Printataan badgeen ym. Asetetaan automaattisesti hyväksyttyjen tehtäväalueiden perusteella, mikäli kenttä jätetään tyhjäksi."
+
 #: templates/labour_profile_signup_box.pug
 msgid "Privileges"
 msgstr "Käyttöoikeudet"
@@ -294,7 +358,7 @@ msgstr "Käyttöoikeudet"
 msgid "Publicly accepting applications"
 msgstr "Avoimessa haussa"
 
-#: views/public_views.py
+#: templates/labour_profile_qualifications_view.pug views/public_views.py
 msgid "Qualifications"
 msgstr "Pätevyydet"
 
@@ -318,13 +382,17 @@ msgstr "Hylätyt tehtäväalueet"
 msgid "Relieved of duty"
 msgstr "Vapautettu tehtävästään"
 
-#: templates/labour_admin_jobcategories_view.pug
+#: templates/labour_admin_jobcategories_view.pug templates/labour_qualifications_fragment.pug
 msgid "Remove"
 msgstr "Poista"
 
 #: templates/labour_admin_jobcategory_view.pug
 msgid "Remove job category"
 msgstr "Poista tehtäväalue"
+
+#: templates/labour_person_qualification_fragment.pug
+msgid "Remove qualification"
+msgstr "Poista pätevyys"
 
 #: models/job_category.py
 msgid "Required qualifications"
@@ -346,9 +414,17 @@ msgstr "Tallenna ja palaa"
 msgid "Save changes"
 msgstr "Tallenna muutokset"
 
+#: templates/labour_person_qualification_fragment.pug
+msgid "Save qualification"
+msgstr "Tallenna pätevyys"
+
 #: templates/labour_admin_shifts_table.pug
 msgid "See application"
 msgstr "Katso hakemus"
+
+#: models/signup.py
+msgid "Select all the positions you would be willing to work in at the event. Please note that the positions offered to you may be limited by the qualifications you have reported. For example, only holders of a security steward licence can sign up as security stewards."
+msgstr "Valitse kaikki ne tehtävät, joissa olisit valmis työskentelemään tapahtumassa. Huomaathan, että sinulle tarjottavia tehtäviä voi rajoittaa se, mitä pätevyyksiä olet ilmoittanut sinulla olevan. Esimerkiksi järjestyksenvalvojaksi voivat ilmoittautua ainoastaan JV-kortilliset."
 
 #: templates/labour_profile_message_table.pug
 msgid "Sent at"
@@ -384,6 +460,10 @@ msgid "Showing one shift (total %(num_total_shifts)s)."
 msgid_plural "Showing %(num_shifts)s shifts (total %(num_total_shifts)s)."
 msgstr[0] "Näkyvissä yksi vuoro (yhteensä %(num_total_shifts)s)."
 msgstr[1] "Näkyvissä %(num_shifts)s vuoroa (yhteensä %(num_total_shifts)s)."
+
+#: templates/labour_signup_view.pug
+msgid "Sign up for volunteer work"
+msgstr "Ilmoittaudu vapaaehtois&shy;työhön"
 
 #: views/public_views.py
 msgid "Sign up or sign in..."
@@ -517,6 +597,10 @@ msgstr "Tämä tapahtuma ei kerää paitakokoja."
 msgid "This event does not record special diets."
 msgstr "Tämä tapahtuma ei kerää erikoisruokavalioita."
 
+#: helpers.py
+msgid "This event does not use Kompassi for volunteer management."
+msgstr "Tämä tapahtuma ei käytä Kompassia työvoiman hallintaan."
+
 #: views/public_views.py
 msgid "This event is not currently accepting applications."
 msgstr "Tämä tapahtuma ei ota tällä hetkellä vastaan hakemuksia."
@@ -565,7 +649,7 @@ msgstr "Työvoimaohjeet"
 msgid "Volunteer management"
 msgstr "Vapaaehtoistyövoiman hallinta"
 
-#: views/public_views.py
+#: templates/labour_profile_signups_view.pug views/public_views.py
 msgid "Volunteer work applications"
 msgstr "Vapaaehtoistyöhakemukset"
 
@@ -584,6 +668,14 @@ msgstr "Työpanos suoritettu hyväksytysti"
 #: models/constants.py
 msgid "Work completed with a reprimand"
 msgstr "Työpanoksessa moitittavaa"
+
+#: templates/labour_profile_signups_view.pug
+msgid "Work history"
+msgstr "Työskentelyhistoria"
+
+#: templates/labour_profile_signups_view.pug
+msgid "Work in events currently in progress"
+msgstr "Työskentely parhaillaan käynnissä olevissa tapahtumissa"
 
 #: templates/labour_admin_jobcategories_view.pug
 msgid "Yes"
@@ -609,6 +701,22 @@ msgstr "Voit hakea töihin tähän tapahtumaan"
 #, python-format
 msgid "You can edit your answers via the same link until the survey expires at %(expiration_date)s."
 msgstr "Voit muokata vastauksiasi saman linkin kautta kunnes kysely vanhenee %(expiration_date)s."
+
+#: forms.py
+msgid "You do not have the qualifications required for the positions you selected."
+msgstr "Sinulla ei ole vaadittuja pätevyyksiä valitsemiisi tehtäviin."
+
+#: templates/labour_profile_signups_view.pug
+msgid "You have allowed, in <a href=\"%(profile_url)s\">your profile</a>, your work history to be shown to the events you apply to."
+msgstr "Olet sallinut <a href=\"%(profile_url)s\">profiilissasi</a> työskentelyhistoriasi näyttämisen niille tapahtumille, joihin haet töihin."
+
+#: templates/labour_profile_signups_view.pug
+msgid "You have not allowed, in <a href=\"%(profile_url)s\">your profile</a>, your full work history to be shown to the events you apply to. The volunteer manager only sees your work history in events held by the same organizer."
+msgstr "Et ole sallinut <a href=\"%(profile_url)s\">profiilissasi</a> koko työskentelyhistoriasi näyttämistä niille tapahtumille, joihin haet töihin. Työvoimavastaava näkee ainoastaan työskentelyhistoriasi saman järjestäjätahon järjestämissa tapahtumissa."
+
+#: templates/labour_qualifications_fragment.pug
+msgid "You have reported having the following qualifications"
+msgstr "Olet ilmoittanut sinulla olevan seuraavat pätevyydet"
 
 #: templates/labour_event_box.pug
 msgid "You have volunteer admin privileges for this event"

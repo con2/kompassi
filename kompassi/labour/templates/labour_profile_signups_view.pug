@@ -1,30 +1,31 @@
 extends core_profile_base
 - load i18n
 block title
-  | Työvoima&shy;hakemukset
+  | {% trans "Volunteer work applications" %}
 block profile_content
   if signups_current_events.exists
-    h3 Työskentely parhaillaan käynnissä olevissa tapahtumissa
+    h3 {% trans "Work in events currently in progress" %}
     for signup in signups_current_events
       include labour_profile_signup_box
   if signups_future_events.exists
-    h3 Hakemukset tuleviin tapahtumiin
+    h3 {% trans "Applications to upcoming events" %}
     for signup in signups_future_events
       include labour_profile_signup_box
   if signups_past_events
-    h3 Työskentelyhistoria
+    h3 {% trans "Work history" %}
+    - url "core_profile_view" as profile_url
     if person.allow_work_history_sharing
-      p.help-block Olet sallinut <a href='{% url "core_profile_view" %}'>profiilissasi</a> työskentelyhistoriasi näyttämisen niille tapahtumille, joihin haet töihin.
+      p.help-block {% blocktrans %}You have allowed, in <a href="{{ profile_url }}">your profile</a>, your work history to be shown to the events you apply to.{% endblocktrans %}
     else
-      p.help-block Et ole sallinut <a href='{% url "core_profile_view" %}'>profiilissasi</a> koko työskentelyhistoriasi näyttämistä niille tapahtumille, joihin haet töihin. Työvoimavastaava näkee ainoastaan työskentelyhistoriasi saman järjestäjätahon järjestämissa tapahtumissa.
+      p.help-block {% blocktrans %}You have not allowed, in <a href="{{ profile_url }}">your profile</a>, your full work history to be shown to the events you apply to. The volunteer manager only sees your work history in events held by the same organizer.{% endblocktrans %}
 
     .panel.panel-default
       table.table.table-striped
         thead
           tr
-            th Tapahtuma
-            th Ajankohta
-            th Tehtävänimike
+            th {% trans "Event" %}
+            th {% trans "Dates" %}
+            th {% trans "Job title" %}
             th
         tbody
           for signup in signups_past_events
@@ -37,8 +38,13 @@ block profile_content
                   a(href="{% url 'labour:profile_work_reference' signup.event.slug %}") {% trans "Work reference" %}
 
       .panel-footer
-        p.text-muted Yhteensä {{ num_signups_past_events }} tapahtuma{{ num_signups_past_events|pluralize:"a" }}.
+        p.text-muted {% blocktrans with count=num_signups_past_events %}Events in total: {{ count }}{% endblocktrans %}
 
   if no_signups
-    h3 Ei työvoima&shy;hakemuksia
-    p Et ole hakenut töihin yhteenkään {{ settings.KOMPASSI_INSTALLATION_NAME_PARTITIVE }} työvoiman&shy;hallintaa käyttävään tapahtumaan.
+    h3 {% trans "No volunteer work applications" %}
+    //- Finnish needs the partitive of the installation name, which a shared msgid with the English text could not carry.
+    - get_current_language as language_code
+    if language_code == "fi"
+      p Et ole hakenut töihin yhteenkään {{ settings.KOMPASSI_INSTALLATION_NAME_PARTITIVE }} työvoiman&shy;hallintaa käyttävään tapahtumaan.
+    else
+      p You have not applied for volunteer work at any event that uses {{ settings.KOMPASSI_INSTALLATION_NAME }} for volunteer management.

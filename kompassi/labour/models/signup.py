@@ -181,11 +181,13 @@ class Signup(CsvExportMixin, SignupMixin, models.Model):
 
     job_categories = models.ManyToManyField(
         JobCategory,
-        verbose_name="Haettavat tehtävät",
-        help_text="Valitse kaikki ne tehtävät, joissa olisit valmis työskentelemään "
-        "tapahtumassa. Huomaathan, että sinulle tarjottavia tehtäviä voi rajoittaa se, "
-        "mitä pätevyyksiä olet ilmoittanut sinulla olevan. Esimerkiksi järjestyksenvalvojaksi "
-        "voivat ilmoittautua ainoastaan JV-kortilliset.",
+        verbose_name=_("Positions to apply for"),
+        help_text=_(
+            "Select all the positions you would be willing to work in at the event. Please note "
+            "that the positions offered to you may be limited by the qualifications you have "
+            "reported. For example, only holders of a security steward licence can sign up as "
+            "security stewards."
+        ),
         related_name="signups",
     )
 
@@ -252,11 +254,8 @@ class Signup(CsvExportMixin, SignupMixin, models.Model):
         max_length=JOB_TITLE_LENGTH,
         blank=True,
         default="",
-        verbose_name="Tehtävänimike",
-        help_text=(
-            "Printataan badgeen ym. Asetetaan automaattisesti hyväksyttyjen tehtäväalueiden perusteella, "
-            "mikäli kenttä jätetään tyhjäksi."
-        ),
+        verbose_name=_("Job title"),
+        help_text=_("Printed on the badge etc. If left empty, set automatically based on the accepted job categories."),
     )
 
     is_active = models.BooleanField(verbose_name="Aktiivinen", default=True)
