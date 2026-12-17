@@ -1,8 +1,16 @@
-{% load trans from i18n %}
+{% load i18n %}
+{% get_current_language as language_code %}
 {% if event and event.homepage_url and event.organization.homepage_url and event.organization.name %}
+{# Finnish needs the genitive of the event name, which a shared msgid with the English sentence could not carry. #}
+{% if language_code == "fi" %}
 <a href="{{ event.homepage_url }}" target="_blank">{{ event.name_genitive }}</a>
 järjestää
 <a href="{{ event.organization.homepage_url }}" target="_blank">{{ event.organization.name }}</a>.
+{% else %}
+<a href="{{ event.homepage_url }}" target="_blank">{{ event.name }}</a>
+is organized by
+<a href="{{ event.organization.homepage_url }}" target="_blank">{{ event.organization.name }}</a>.
+{% endif %}
 {% endif %}
 {{ settings.KOMPASSI_APPLICATION_NAME }} &copy; 2009&ndash;2026
 <a href="https://github.com/con2/kompassi">Luka Pajukanta et al</a>.

@@ -1,0 +1,3 @@
+#: views/public_views.py
+msgid "Association memberships"
+msgstr "Yhdistysten jäsenyydet"

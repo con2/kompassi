@@ -186,6 +186,10 @@ msgstr "Viralliset etunimet"
 msgid "Old password"
 msgstr "Vanha salasana"
 
+#: templates/base.pug
+msgid "Open menu"
+msgstr "Avaa valikko"
+
 #: templates/core_organizations_view.pug
 msgid "Organizations"
 msgstr "Yhdistykset"
@@ -375,6 +379,10 @@ msgstr "Lipputilaukset<sup>v2</sup>…"
 #: templates/core_event_box.pug
 msgid "Ticket sales"
 msgstr "Lipunmyynti"
+
+#: templates/base.pug
+msgid "Untitled view"
+msgstr "Nimetön näkymä"
 
 #: templates/core_event_boxen.pug
 msgid "Upcoming events"

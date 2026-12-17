@@ -1,6 +1,14 @@
+#: views/menu_items.py
+msgid "E-mail aliases"
+msgstr "Sähköpostialiakset"
+
 #: models/internal_email_alias.py
 msgid "E-mail to this alias will be directed to these e-mail addresses (separated by whitespace)"
 msgstr ""
+
+#: views/menu_items.py
+msgid "Privileges"
+msgstr "Käyttöoikeudet"
 
 #: models/smtp_password.py
 msgid "SMTP password"

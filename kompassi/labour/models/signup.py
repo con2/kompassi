@@ -113,13 +113,13 @@ class SignupMixin:
                 labels.append((label_class, "...", self.get_redacted_category_names()))  # type: ignore
 
         elif state == "cancelled":
-            labels = [(label_class, "Peruutettu", None)]
+            labels = [(label_class, _("Cancelled"), None)]
 
         elif state == "rejected":
-            labels = [(label_class, "Hylätty", None)]
+            labels = [(label_class, _("Rejected"), None)]
 
         elif state == "beyond_logic":
-            labels = [(label_class, "Perätilassa", None)]
+            labels = [(label_class, _("In an inconsistent state"), None)]
 
         elif self.is_accepted:  # type: ignore
             label_texts = [cat.name for cat in self.job_categories_accepted.all()]  # type: ignore
@@ -143,9 +143,9 @@ class SignupMixin:
     @property
     def job_categories_label(self):
         if self.state == "new":
-            return "Haetut tehtävät"
+            return _("Positions applied for")
         else:
-            return "Hyväksytyt tehtävät"
+            return _("Accepted positions")
 
     @property
     def state_label_class(self):
