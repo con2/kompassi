@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
@@ -54,11 +55,16 @@ def core_registration_view(request):
             response = do_login(request, user=user, next=next)
             messages.success(
                 request,
-                f"Käyttäjätunnuksesi on luotu. Tervetuloa {settings.KOMPASSI_INSTALLATION_NAME_ILLATIVE}!",
+                # The Finnish translation needs the illative, so it uses installation_name_illative instead.
+                _("Your user account has been created. Welcome to %(installation_name)s!")
+                % dict(
+                    installation_name=settings.KOMPASSI_INSTALLATION_NAME,
+                    installation_name_illative=settings.KOMPASSI_INSTALLATION_NAME_ILLATIVE,
+                ),
             )
             return response
         else:
-            messages.error(request, "Ole hyvä ja tarkista lomake.")
+            messages.error(request, _("Please check the form."))
 
     vars = dict(
         next=next,
@@ -98,14 +104,16 @@ def core_personify_view(request):
             person.setup_email_verification(request)
             messages.success(
                 request,
-                "Tietosi on tallennettu. Ole hyvä ja vahvista sähköpostiosoitteesi. Tarkista "
-                "postilaatikkosi ja noudata vahvistusviestissä olevia ohjeita.",
+                _(
+                    "Your information has been saved. Please verify your e-mail address. Check "
+                    "your inbox and follow the instructions in the verification message."
+                ),
             )
             return redirect(next)
         else:
-            messages.error(request, "Ole hyvä ja korjaa virheelliset kentät.")
+            messages.error(request, _("Please correct the invalid fields."))
     else:
-        messages.info(request, "Tämän toiminnon käyttäminen edellyttää, että täytät yhteystietosi.")
+        messages.info(request, _("To use this function, you need to fill in your contact information."))
 
     vars = dict(person_form=form, next=next)
 

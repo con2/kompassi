@@ -1,0 +1,11 @@
+#: templates/desuprofile_integration_login_box.pug
+msgid "If you already have a Kompassi account with the same e-mail address, your Desuprofile will be linked to your Kompassi account after e-mail verification."
+msgstr "Jos sinulla sen sijaan on samalla sähköposti&shy;osoitteella jo Kompassi-tunnus, Desuprofiilisi yhdistetään Kompassi-tunnukseesi sähköposti&shy;varmennuksen jälkeen."
+
+#: templates/desuprofile_integration_login_box.pug
+msgid "If you do not have a Kompassi account yet, a new Kompassi account linked to your Desuprofile will be created for you."
+msgstr "Mikäli sinulla ei vielä ole Kompassi-tunnusta, sinulle luodaan uusi Desuprofiiliin liitetty Kompassi-tunnus."
+
+#: templates/desuprofile_integration_login_box.pug
+msgid "Sign in with Desuprofile"
+msgstr "Kirjaudu sisään Desuprofiililla"

@@ -1,9 +1,10 @@
+- load trans from i18n
 if signup.have_person_messages
   table.table.table-striped
     thead
       tr
-        th Viestin otsikko
-        th Lähetysaika
+        th {% trans "Message subject" %}
+        th {% trans "Sent at" %}
     tbody
       for message in signup.person_messages
         tr

@@ -95,14 +95,16 @@ class SignupForm(forms.ModelForm, SignupFormMixin):
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False
         self.helper.layout = Layout(
-            Fieldset("Tehtävät", "job_categories"),
+            Fieldset(_("Positions"), "job_categories"),
         )
 
     def clean_job_categories(self):
         job_categories = self.cleaned_data["job_categories"]
 
         if not all(jc.is_person_qualified(self.instance.person) for jc in job_categories):
-            raise forms.ValidationError("Sinulla ei ole vaadittuja pätevyyksiä valitsemiisi tehtäviin.")
+            raise forms.ValidationError(
+                _("You do not have the qualifications required for the positions you selected.")
+            )
 
         return job_categories
 

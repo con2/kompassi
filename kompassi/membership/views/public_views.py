@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from kompassi.core.helpers import person_required
 from kompassi.core.models import Organization, Person
@@ -115,6 +116,6 @@ def membership_organization_box_context(request, organization):
 def membership_profile_menu_items(request):
     membership_profile_url = reverse("membership_profile_view")
     membership_profile_active = request.path.startswith(membership_profile_url)
-    membership_profile_text = "Yhdistysten jäsenyydet"
+    membership_profile_text = _("Association memberships")
 
     return [(membership_profile_active, membership_profile_url, membership_profile_text)]

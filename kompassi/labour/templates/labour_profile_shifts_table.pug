@@ -23,8 +23,8 @@ if signup.is_finished
       tbody
         for shift in signup.ordered_shifts
           tr
-            td {{ shift.start_time|skeletonfmt:"MEd" }} klo {{ shift.start_time|skeletonfmt:"Hm" }}
-            td {{ shift.end_time|skeletonfmt:"MEd" }} klo {{ shift.end_time|skeletonfmt:"Hm" }}
+            td {{ shift.start_time|skeletonfmt:"MEd" }} {% trans "at" %} {{ shift.start_time|skeletonfmt:"Hm" }}
+            td {{ shift.end_time|skeletonfmt:"MEd" }} {% trans "at" %} {{ shift.end_time|skeletonfmt:"Hm" }}
             td {{ shift.formatted_duration }}
             td {{ shift.job.job_category }}
             td {{ shift.job }}

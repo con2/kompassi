@@ -6,12 +6,17 @@ block title
   if alternative_signup_form
     | {{ alternative_signup_form.title }}
   else
-    | Ilmoittaudu vapaaehtois&shy;työhön
+    | {% trans "Sign up for volunteer work" %}
 block content
   if alternative_signup_form
     h2 {{ alternative_signup_form.title }}
   else
-    h2 Ilmoittaudu vapaaehtois&shy;työhön {{ event.name_illative }}
+    //- Finnish needs the illative of the event name, which a shared msgid with the English heading could not carry.
+    - get_current_language as language_code
+    if language_code == "fi"
+      h2 Ilmoittaudu vapaaehtois&shy;työhön {{ event.name_illative }}
+    else
+      h2 Sign up for volunteer work at {{ event.name }}
 
   include core_contact_information_panel
 
@@ -25,14 +30,14 @@ block content
             if pq.qualification_extra
               span.pull-right.text-muted {{ pq.qualification_extra }}
     else
-      .panel-body Ei pätevyyksiä.
+      .panel-body {% trans "No qualifications." %}
     .panel-footer.clearfix
       .btn-group.pull-right
         a.btn.btn-default(target='_blank', href='{% url "labour:qualifications_view" %}')
           i.fa.fa-edit.kompassi-icon-space-right
           | {% trans "Update qualifications…" %}
 
-      .text-muted Mikäli sinulla on esimerkiksi B- tai C-ajokortti, JV-kortti, EA1- tai EA2-kortti tai hygieniapassi, mutta se ei näy tässä, ilmoitathan pätevyyksistäsi profiilissasi.
+      .text-muted {% trans "If you have, for example, a category B or C driving licence, a security steward licence, a first aid certificate or a hygiene passport that is not shown here, please add your qualifications to your profile." %}
 
 
   form(method='POST', role='form').form-horizontal
@@ -46,7 +51,7 @@ block content
           // XXX why is this extra p necessary to preserve spacing
       .panel-footer.clearfix
         .btn-group.pull-right
-          a.btn.btn-default(href='{% url "core_event_view" event.slug %}') Peruuta
+          a.btn.btn-default(href='{% url "core_event_view" event.slug %}') {% trans "Cancel" %}
           button.btn.btn-success(type='submit', name='submit')
             i.fa.fa-check.kompassi-icon-space-right
             | {{ submit_text }}

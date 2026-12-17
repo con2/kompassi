@@ -1,17 +1,17 @@
 - load trans from i18n
-h3 Työvoima
+h3 {% trans "Volunteers" %}
 if signup
   h4 {% trans "Your application to this event" %}
   include labour_profile_signup_box
 else
   if event.laboureventmeta.is_registration_open
-    h4 Voit hakea töihin tähän tapahtumaan
-    a(href='{% url "labour:signup_view" event.slug %}').btn.btn-primary Hae töihin tapahtumaan
+    h4 {% trans "You can apply for volunteer work at this event" %}
+    a(href='{% url "labour:signup_view" event.slug %}').btn.btn-primary {% trans "Apply for volunteer work" %}
   else
-    h4 Työvoimahaku ei ole tällä hetkellä avoinna.
+    h4 {% trans "Volunteer applications are not currently open." %}
 
 if is_labour_admin
-  h4 Sinulla on työvoima&shy;vastaavan oikeudet tähän tapahtumaan
-  p: a(href='{% url "labour:admin_dashboard_view" event.slug %}').btn.btn-primary Siirry ylläpitäjän näkymään
+  h4 {% trans "You have volunteer admin privileges for this event" %}
+  p: a(href='{% url "labour:admin_dashboard_view" event.slug %}').btn.btn-primary {% trans "Go to admin" %}
 
 hr

@@ -2,6 +2,7 @@ from crispy_forms.layout import Fieldset, Layout, Submit
 from django import forms
 from django.contrib.auth import authenticate
 from django.core.validators import RegexValidator
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from kompassi.core.utils import DateField, indented_without_label
@@ -15,6 +16,17 @@ valid_username = RegexValidator(
 )
 
 PASSWORD_HELP_TEXT = _("Please use a strong password.")
+
+
+def allow_html_in_labels(form: forms.BaseForm, *field_names: str):
+    """
+    Only for fields whose labels are written by us and contain markup on purpose.
+    """
+    for field_name in field_names:
+        # Subclasses may narrow Meta.fields and drop some of these.
+        if field := form.fields.get(field_name):
+            # Safe to trust: the labels come from our own models and forms, never user input.
+            field.label = mark_safe(field.label)
 
 
 class LoginForm(forms.Form):
@@ -101,6 +113,8 @@ class PersonForm(PersonFormMixin, forms.ModelForm):
         for field_name in ["email", "phone"]:
             self.fields[field_name].required = True
 
+        allow_html_in_labels(self, "may_send_info", "allow_work_history_sharing")
+
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False
 
@@ -161,6 +175,8 @@ class RegistrationPersonForm(PersonFormMixin, forms.ModelForm):
 
         for field_name in ["email", "phone"]:
             self.fields[field_name].required = True
+
+        allow_html_in_labels(self, "may_send_info")
 
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False
@@ -263,6 +279,8 @@ class TermsAndConditionsForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        allow_html_in_labels(self, "accept_terms_and_conditions")
 
         self.helper = horizontal_form_helper()
         self.helper.form_tag = False

@@ -1,3 +1,4 @@
+- load trans from i18n
 .modal.fade(id='personmessage-{{ message.pk }}')
   .modal-dialog
     .modal-content
@@ -8,5 +9,5 @@
       .modal-footer
         .btn-group
           if admin_title
-            a.btn.btn-primary(href='{% url "labour:admin_mail_editor_view" event.slug message.pk %}') Avaa viesti editorissa
-          button.btn.btn-default(type='button', data-dismiss='modal') Sulje
+            a.btn.btn-primary(href='{% url "labour:admin_mail_editor_view" event.slug message.pk %}') {% trans "Open message in editor" %}
+          button.btn.btn-default(type='button', data-dismiss='modal') {% trans "Close" %}

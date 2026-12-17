@@ -41,19 +41,19 @@ def core_password_reset_view(request, code):
             except PasswordResetError:
                 messages.error(
                     request,
-                    "Salasanan nollaus epäonnistui. Ole hyvä ja yritä uudestaan. Tarvittaessa voit "
-                    f"ottaa yhteyttä osoitteeseen {settings.DEFAULT_FROM_EMAIL}.",
+                    _("Password reset failed. Please try again. If necessary, you can contact us at %(contact_email)s.")
+                    % dict(contact_email=settings.DEFAULT_FROM_EMAIL),
                 )
                 return redirect("core_frontpage_view")
             else:
                 emit("core.password.changed", request=request, actor=user)
 
                 messages.success(
-                    request, "Salasanasi on nyt vaihdettu. Voit nyt kirjautua sisään uudella salasanallasi."
+                    request, _("Your password has been changed. You can now sign in with your new password.")
                 )
                 return redirect("core_login_view")
         else:
-            messages.error(request, "Ole hyvä ja korjaa lomakkeen virheet.")
+            messages.error(request, _("Please correct the errors in the form."))
 
     vars = dict(
         form=form,
@@ -84,9 +84,11 @@ def core_password_reset_request_view(request):
             else:
                 person.setup_password_reset(request)
 
-            messages.success(request, "Ohjeet salasanan vaihtamiseksi on lähetetty antamaasi sähköpostiosoitteeseen.")
+            messages.success(
+                request, _("Instructions for changing your password have been sent to the e-mail address you provided.")
+            )
         else:
-            messages.error(request, "Ole hyvä ja korjaa lomakkeen virheet.")
+            messages.error(request, _("Please correct the errors in the form."))
 
     vars = dict(
         form=form,

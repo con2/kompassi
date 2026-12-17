@@ -5,7 +5,7 @@ html
   head
     title
       block full_title
-        | {% if event %}{{ event.name }}: {% endif %}{% block title %}Nimetön näkymä{% endblock title %} &ndash; {{ settings.KOMPASSI_INSTALLATION_NAME }}
+        | {% if event %}{{ event.name }}: {% endif %}{% block title %}{% trans "Untitled view" %}{% endblock title %} &ndash; {{ settings.KOMPASSI_INSTALLATION_NAME }}
     link(rel='stylesheet', href='{% static "kompassi.css" %}')
     link(rel='stylesheet', href='{% static "core/css/font-awesome.min.css" %}')
     link(rel='icon', type='image/png', href='/static/favicon.png')
@@ -16,7 +16,7 @@ html
       .container
         .navbar-header
           button(type="button", class="navbar-toggle", data-toggle="collapse", data-target="#base-navbar-collapse")
-            span(class="sr-only") Avaa valikko
+            span(class="sr-only") {% trans "Open menu" %}
             span(class="icon-bar")
             span(class="icon-bar")
             span(class="icon-bar")

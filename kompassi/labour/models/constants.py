@@ -1,20 +1,22 @@
 # FIXME this shit must die
 
+from django.utils.translation import gettext_lazy as _
+
 SIGNUP_STATE_NAMES = dict(
-    new="Uusi",
-    accepted="Hyväksytty, odottaa vuoroja",
-    confirmation="Hyväksytty, odottaa vahvistusta",
-    finished="Hyväksytty, vuorot lähetetty",
-    complained="Hyväksytty, vuoroista reklamoitu",
-    rejected="Hylätty",
-    cancelled="Peruutettu",
-    arrived="Saapunut tapahtumaan",
-    honr_discharged="Työpanos suoritettu hyväksytysti",
-    dish_discharged="Työpanoksessa moitittavaa",
-    no_show="Jätti saapumatta paikalle",
-    relieved="Vapautettu tehtävästään",
-    beyond_logic="Perätilassa",
-    archived="Arkistoitu",
+    new=_("New"),
+    accepted=_("Accepted, awaiting shifts"),
+    confirmation=_("Accepted, awaiting confirmation"),
+    finished=_("Accepted, shifts sent"),
+    complained=_("Accepted, shifts disputed"),
+    rejected=_("Rejected"),
+    cancelled=_("Cancelled"),
+    arrived=_("Arrived at the event"),
+    honr_discharged=_("Work completed satisfactorily"),
+    dish_discharged=_("Work completed with a reprimand"),
+    no_show=_("Did not show up"),
+    relieved=_("Relieved of duty"),
+    beyond_logic=_("In an inconsistent state"),
+    archived=_("Archived"),
 )
 
 NUM_FIRST_CATEGORIES = 8
@@ -45,9 +47,15 @@ SIGNUP_STATE_BUTTON_CLASSES = {
 }
 
 SIGNUP_STATE_DESCRIPTIONS = dict(
-    new="Hakemuksesi on vastaanotettu, ja työvoimavastaavat käsittelevät sen lähiaikoina. Saat tiedon hakemuksesi hyväksymisestä tai hylkäämisestä sähköpostitse.",
-    accepted="Työvoimavastaavat ovat alustavasti hyväksyneet sinut vapaaehtoistyöhön tähän tapahtumaan, mutta sinulle ei ole vielä määritelty työvuoroja. Saat tiedon työvuoroistasi myöhemmin sähköpostitse.",
-    confirmation="Sinua pyydetään vahvistamaan osallistumisesi tapahtumaan. Mikäli et vahvista osallistumistasi määräaikaan mennessä, ilmoittautumisesi perutaan ja tilallesi otetaan toinen hakija.",
+    new=_(
+        "Your application has been received and the volunteer managers will process it shortly. You will be notified by email whether your application is accepted or rejected."
+    ),
+    accepted=_(
+        "The volunteer managers have preliminarily accepted you as a volunteer for this event, but you have not been assigned shifts yet. You will be notified of your shifts later by email."
+    ),
+    confirmation=_(
+        "You are asked to confirm your participation in the event. If you do not confirm your participation by the deadline, your application will be cancelled and another applicant will take your place."
+    ),
 )
 
 SIGNUP_STATE_IMPERATIVES = dict(

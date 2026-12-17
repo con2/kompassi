@@ -1,3 +1,4 @@
+- load i18n
 .panel.panel-default
   .panel-heading
     include labour_signup_panel_heading
@@ -5,26 +6,26 @@
     .panel-body
       p.help-block {{ signup.state_description }}
       .row
-        .col-md-3: label Hakemus lähetetty
+        .col-md-3: label {% trans "Application sent" %}
         .col-md-9: {{ signup.created_at|date:"SHORT_DATETIME_FORMAT" }}
       .row
         .col-md-3: label {{ signup.job_categories_label }}:
         .col-md-9: include labour_profile_job_category_labels
       if signup.info_links.exists
         .row
-          .col-md-3: label Työvoimaohjeet:
+          .col-md-3: label {% trans "Volunteer instructions" %}:
           .col-md-9
             for link in signup.info_links
               div: a(href='{{ link.url }}', target='_blank') {{ link.title }}
       if signup.potential_privileges.exists
         .row
-          .col-md-3: label Käyttöoikeudet:
+          .col-md-3: label {% trans "Privileges" %}:
           .col-md-9
             for privilege in signup.potential_privileges
               div: a(href='{{ privilege.get_absolute_url }}') {{ privilege.title }}
       if signup.granted_privileges.exists
         .row
-          .col-md-3: label Myönnetyt käyttöoikeudet:
+          .col-md-3: label {% trans "Granted privileges" %}:
           .col-md-9
             for granted_privilege in signup.granted_privileges
               div: a(href='{{ granted_privilege.privilege.get_absolute_url }}') {{ granted_privilege.privilege.title }}
@@ -34,17 +35,17 @@
 
     if signup.applicant_has_actions
       .panel-footer.clearfix
-        p.text-muted Jos haluat perua hakemuksen, ilmoita siitä sähköpostitse: <a href="mailto:{{ signup.event.labour_event_meta.contact_email }}">{{ signup.event.labour_event_meta.contact_email }}</a>.
+        p.text-muted {% blocktrans with contact_email=signup.event.labour_event_meta.contact_email %}If you wish to cancel your application, please let us know by email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% endblocktrans %}
         .btn-group.pull-right
           //if signup.applicant_can_cancel
           //  a.btn.btn-danger(data-toggle='modal', href='#cancel-{{ signup.pk }}') Peru hakemus
           if signup.applicant_can_edit
-            a.btn.btn-primary(href='{% url "labour:signup_view" signup.event.slug %}') Muokkaa hakemusta
+            a.btn.btn-primary(href='{% url "labour:signup_view" signup.event.slug %}') {% trans "Edit application" %}
           if signup.applicant_can_confirm
             .btn-group
               form(method='post', action='{% url "labour:confirm_view" signup.event.slug %}')
                 {% csrf_token %}
-                input.btn.btn-success(type='submit', name='confirm', value='Vahvista osallistuminen')
+                input.btn.btn-success(type='submit', name='confirm', value='{% trans "Confirm participation" %}')
 
 
   include labour_profile_signup_cancel_modal

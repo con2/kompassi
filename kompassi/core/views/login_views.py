@@ -3,6 +3,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
@@ -38,12 +39,12 @@ def core_login_view(request):
             user = authenticate(username=username, password=password)
             if user:
                 response = do_login(request, user=user, next=next)
-                messages.success(request, "Olet nyt kirjautunut sisään.")
+                messages.success(request, _("You are now signed in."))
                 return response
             else:
-                messages.error(request, "Sisäänkirjautuminen epäonnistui.")
+                messages.error(request, _("Sign in failed."))
         else:
-            messages.error(request, "Ole hyvä ja korjaa virheelliset kentät.")
+            messages.error(request, _("Please correct the invalid fields."))
 
     vars = dict(form=form, login_page=True)
 
@@ -57,7 +58,7 @@ def do_login(request, user, next="core_frontpage_view", backend=None):
     """
 
     if user.groups.filter(name=settings.KOMPASSI_APPLICATION_USER_GROUP).exists():
-        messages.error(request, "API-käyttäjätunnuksilla sisäänkirjautuminen on estetty.")
+        messages.error(request, _("Signing in with API user accounts is not allowed."))
         return redirect("core_frontpage_view")
 
     login(request, user, backend=backend)
@@ -71,5 +72,5 @@ def do_login(request, user, next="core_frontpage_view", backend=None):
 def core_logout_view(request):
     next = get_next(request)
     logout(request)
-    messages.success(request, "Olet nyt kirjautunut ulos.")
+    messages.success(request, _("You are now signed out."))
     return redirect(next)

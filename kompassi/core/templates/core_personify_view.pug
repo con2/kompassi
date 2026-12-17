@@ -2,10 +2,10 @@ extends base
 - load i18n
 - load crispy_forms_tags
 block title
-  | Ole hyvä ja täytä yhteystietosi
+  | {% trans "Please fill in your contact information" %}
 block content
   .core-personify-view
-    h2 Ole hyvä ja täytä yhteystietosi
+    h2 {% trans "Please fill in your contact information" %}
     form(method='POST', role='form').form.form-horizontal
       input(type='hidden', name='next', value='{{ next }}')
       - crispy person_form
