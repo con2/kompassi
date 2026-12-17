@@ -18,10 +18,11 @@ from django.db.models import Q
 from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.timezone import now
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from kompassi.field_types import PostgresEnumField
-from kompassi.graphql_api.language import DEFAULT_LANGUAGE, SupportedLanguageCode
+from kompassi.graphql_api.language import DEFAULT_LANGUAGE, SupportedLanguageCode, to_supported_language
 
 from ..utils import calculate_age, format_phone_number, phone_number_validator, pick_attrs, validate_person_name
 from .constants import (
@@ -413,20 +414,30 @@ class Person(models.Model):
     def setup_email_verification(
         self,
         request: HttpRequest,
-        language: SupportedLanguageCode = DEFAULT_LANGUAGE,
+        language: SupportedLanguageCode | None = None,
     ):
+        """
+        Without an explicit language, the message is sent in the active language of the request.
+        """
         from .email_verification_token import EmailVerificationToken
 
         self.email_verified_at = None
         self.save()
 
-        self.setup_code(request, EmailVerificationToken, language=language)
+        self.setup_code(
+            request,
+            EmailVerificationToken,
+            language=language or to_supported_language(get_language() or DEFAULT_LANGUAGE),
+        )
 
     def setup_password_reset(
         self,
         request: HttpRequest,
-        language: SupportedLanguageCode = DEFAULT_LANGUAGE,
+        language: SupportedLanguageCode | None = None,
     ):
+        """
+        Without an explicit language, the message is sent in the active language of the request.
+        """
         from kompassi.core.utils import get_ip
 
         from .password_reset_token import PasswordResetToken
@@ -434,7 +445,7 @@ class Person(models.Model):
         self.setup_code(
             request,
             PasswordResetToken,
-            language=language,
+            language=language or to_supported_language(get_language() or DEFAULT_LANGUAGE),
             ip_address=get_ip(request),
         )
 

@@ -1,3 +1,7 @@
+#: views/email_verification_views.py
+msgid "A new verification link has been sent to you. Please check your e-mail."
+msgstr "Sinulle lähetettiin uusi vahvistuslinkki. Ole hyvä ja tarkista sähköpostisi."
+
 #: templates/core_organizations_view.pug
 msgid "Accepting applications"
 msgstr "Ottaa vastaan hakemuksia"
@@ -67,6 +71,10 @@ msgstr "Sähköpostiosoite"
 msgid "E-mail address verification"
 msgstr "Sähköpostiosoitteen vahvistaminen"
 
+#: views/email_verification_views.py
+msgid "E-mail address verification failed. Please check the code."
+msgstr "Sähköpostiosoitteen vahvistus epäonnistui. Tarkista koodi."
+
 #: models/person.py
 msgid "Email is the primary means of contact for event-related matters."
 msgstr "Sähköposti on ensisijainen yhteydenpitokeino tapahtumaan liittyvissä asioissa."
@@ -82,7 +90,7 @@ msgstr "Parhaillaan käynnissä olevat tapahtumat"
 
 #: templates/core_registration_view.pug
 msgid "Fields marked with an asterisk are mandatory."
-msgstr ""
+msgstr "Tähdellä merkityt kentät ovat pakollisia."
 
 #: models/person.py templates/core_contact_information_panel.pug
 msgid "First name"
@@ -128,6 +136,14 @@ msgstr "Minulle saa lähettää sähköpostitse tietoa tulevista tapahtumista <i
 #: models/person.py
 msgid "If you go by a nick name or handle that you want printed in your badge and programme details, enter it here."
 msgstr "Vakiintunut lempinimi tai Internet-nick."
+
+#: templates/core_password_reset_request_view.pug
+msgid "If you have forgotten your password, enter your e-mail address to receive a password reset link by e-mail:"
+msgstr "Jos olet unohtanut salasanasi, saat salasanan nollauslinkin sähköpostiisi syöttämällä sähköposti&shy;osoitteesi:"
+
+#: views/password_reset_views.py
+msgid "Instructions for changing your password have been sent to the e-mail address you provided."
+msgstr "Ohjeet salasanan vaihtamiseksi on lähetetty antamaasi sähköpostiosoitteeseen."
 
 #: utils/model_utils.py
 msgid "Invalid phone number."
@@ -202,6 +218,14 @@ msgstr "Salasana"
 msgid "Password (again)"
 msgstr "Salasana (uudestaan)"
 
+#: models/password_reset_token.py templates/core_password_reset_request_view.pug templates/core_password_reset_view.pug
+msgid "Password reset"
+msgstr "Salasanan nollaus"
+
+#: views/password_reset_views.py
+msgid "Password reset failed. Please try again. If necessary, you can contact us at %(contact_email)s."
+msgstr "Salasanan nollaus epäonnistui. Ole hyvä ja yritä uudestaan. Tarvittaessa voit ottaa yhteyttä osoitteeseen %(contact_email)s."
+
 #: utils/password_utils.py
 #, fuzzy, python-format
 msgid "Password too long. Please use at most %(max_length)d characters."
@@ -232,7 +256,7 @@ msgstr "Puhelinnumero ei kelpaa."
 msgid "Picture:"
 msgstr "Kuva:"
 
-#: views/profile_views.py
+#: views/profile_views.py views/registration_views.py
 msgid "Please check the form."
 msgstr "Ole hyvä ja tarkista lomake."
 
@@ -244,9 +268,25 @@ msgstr "Ole hyvä ja tarkista yhteystietosi ja korjaa ne tarvittaessa profiiliis
 msgid "Please choose a user name. The user name must consist of 4 to 30 characters. The following characters are allowed: <b>small</b> letters <i>a&ndash;z</i>, numbers <i>0&ndash;9</i> and underscore </i>_</i>. You can use either this user name or your e-mail address to sign in."
 msgstr "Valitse itsellesi 4–30 merkin pituinen käyttäjänimi. Seuraavat merkit ovat sallittuja: <b>pienet</b> kirjaimet <i>a–z</i>, numerot <i>0–9</i> sekä alaviiva <i>_</i>. Voit käyttää sisäänkirjautumiseen tätä käyttäjänimeä tai sähköpostiosoitettasi."
 
+#: views/password_reset_views.py
+msgid "Please correct the errors in the form."
+msgstr "Ole hyvä ja korjaa lomakkeen virheet."
+
+#: views/login_views.py views/registration_views.py
+msgid "Please correct the invalid fields."
+msgstr "Ole hyvä ja korjaa virheelliset kentät."
+
 #: templates/core_registration_view.pug
 msgid "Please note that creating an account takes a while. Please press the Sign up button only once."
 msgstr "Huomaathan, että tunnuksen luonnissa kestää hetken. Painathan Luo tunnus -nappia vain kerran."
+
+#: views/email_verification_views.py
+msgid "Please remember to verify your e-mail address! A verification message has been sent to your e-mail. If the message has not arrived, you can also <a href=\"%(request_page_url)s\">request a new verification message</a>."
+msgstr "Muistathan vahvistaa sähköpostiosoitteesi! Sinulle on lähetetty vahvistusviesti sähköpostiisi. Jos viesti ei ole tullut perille, voit myös <a href=\"%(request_page_url)s\">pyytää uuden vahvistusviestin</a>."
+
+#: views/email_verification_views.py
+msgid "Please sign out and sign back in as the user whose e-mail address you are trying to verify, and then try again."
+msgstr "Ole hyvä ja kirjaudu ulos ja uudestaan sisään sillä käyttäjällä, jonka sähköpostiosoitetta yrität vahvistaa, ja yritä sitten uudelleen."
 
 #: forms.py
 msgid "Please use a strong password."
@@ -271,6 +311,10 @@ msgstr "Työvoimahaku avoinna"
 #: models/person.py
 msgid "Remove me from the hosts of my past program items when the retention period expires"
 msgstr "Poista minut aiempien ohjelmanumeroideni järjestäjistä, kun säilytysaika päättyy"
+
+#: templates/core_password_reset_request_view.pug templates/core_password_reset_view.pug
+msgid "Requesting a password reset link"
+msgstr "Salasanan nollauslinkin pyytäminen"
 
 #: models/person.py
 msgid "Retain me as the host of my past program items until I choose otherwise"
@@ -308,9 +352,17 @@ msgstr "Lipunmyynti käynnissä"
 msgid "Send verification link"
 msgstr "Lähetä vahvistuslinkki"
 
+#: templates/core_password_reset_request_view.pug templates/core_password_reset_view.pug
+msgid "Setting a new password"
+msgstr "Uuden salasanan asettaminen"
+
 #: templates/core_login_view.pug
 msgid "Sign in"
 msgstr "Kirjaudu sisään"
+
+#: views/login_views.py
+msgid "Sign in failed."
+msgstr "Sisäänkirjautuminen epäonnistui."
 
 #: templates/core_login_view.pug
 msgid "Sign in or sign up"
@@ -332,6 +384,10 @@ msgstr "Luo Kompassi-tunnus"
 msgid "Sign up or sign in..."
 msgstr "Rekisteröidy tai kirjaudu sisään..."
 
+#: views/login_views.py
+msgid "Signing in with API user accounts is not allowed."
+msgstr "API-käyttäjätunnuksilla sisäänkirjautuminen on estetty."
+
 #: views/profile_views.py
 msgid "Site administration"
 msgstr "Sivuston ylläpito"
@@ -347,6 +403,10 @@ msgstr "Sukunimi"
 #: views/profile_views.py
 msgid "Survey responses<sup>v2</sup>…"
 msgstr "Kyselyvastaukset<sup>v2</sup>…"
+
+#: views/email_verification_views.py
+msgid "Thank you! Your e-mail address has now been verified."
+msgstr "Kiitos! Sähköpostiosoitteesi on nyt vahvistettu."
 
 #: views/profile_views.py
 msgid "The changes were saved."
@@ -368,6 +428,10 @@ msgstr "Tämä tapahtuma on peruutettu"
 msgid "This user name is already taken."
 msgstr "Tämä käyttäjänimi on jo viety."
 
+#: views/email_verification_views.py
+msgid "This verification link has already been used or revoked."
+msgstr "Tämä vahvistuslinkki on jo käytetty tai mitätöity."
+
 #: templates/core_admin_menu_items.pug
 msgid "This view has not been designed for a display this small. For an optimal user experience, please switch to a tablet or a computer."
 msgstr "Tätä näkymää ei ole suunniteltu näin pienelle näytölle. Optimaalisen käyttökokemuksen saavuttamiseksi ole hyvä ja käytä tablettia tai tietokonetta."
@@ -379,6 +443,10 @@ msgstr "Lipputilaukset<sup>v2</sup>…"
 #: templates/core_event_box.pug
 msgid "Ticket sales"
 msgstr "Lipunmyynti"
+
+#: views/registration_views.py
+msgid "To use this function, you need to fill in your contact information."
+msgstr "Tämän toiminnon käyttäminen edellyttää, että täytät yhteystietosi."
 
 #: templates/base.pug
 msgid "Untitled view"
@@ -425,6 +493,10 @@ msgstr "Vahvista sähköpostiosoitteesi"
 msgid "Volunteers"
 msgstr "Työvoima"
 
+#: views/email_verification_views.py
+msgid "We ask all our users to verify their e-mail addresses. Some functions of %(installation_name)s require a verified e-mail address. You can get a verification link sent to your e-mail on the <a href=\"%(request_page_url)s\">verification page</a>."
+msgstr "Pyydämme kaikkia käyttäjiämme vahvistamaan sähköpostiosoitteensa. Jotkin %(installation_name_genitive)s toiminnot edellyttävät vahvistettua sähköpostiosoitetta. Saat vahvistuslinkin sähköpostiisi <a href=\"%(request_page_url)s\">vahvistussivulta</a>."
+
 #: templates/core_email_verification_request_view.pug
 msgid "We ask all users to verify their e-mail addresses using a link sent to the address provided. If you have not received the verification e-mail, you can request a new one using the button below."
 msgstr "Pyydämme kaikkia käyttäjiä vahvistamaan sähköpostiosoitteensa annettuun osoitteeseen lähetetyllä linkillä. Jos et ole saanut vahvistusviestiä, voit pyytää uuden alla olevasta painikkeesta."
@@ -445,9 +517,21 @@ msgstr "Kyllä"
 msgid "You are logged in. In order to use a password reset link, please log out first or use the Incognito/Private Browsing mode of your browser."
 msgstr "Olet kirjautunut sisään. Käyttääksesi salasanan palautuslinkkiä ole hyvä ja kirjaudu ensin ulos tai käytä selaimesi Incognito/Private Browsing -tilaa."
 
+#: views/login_views.py
+msgid "You are now signed in."
+msgstr "Olet nyt kirjautunut sisään."
+
+#: views/login_views.py
+msgid "You are now signed out."
+msgstr "Olet nyt kirjautunut ulos."
+
 #: templates/core_profile_view.pug
 msgid "You can also use your email address to log in. Please note that username is separate from your visible nick name. Your username is not displayed anywhere. Changing your username is not currently possible."
 msgstr "Voit kirjautua sisään myös sähköposti&shy;osoitteella käyttäjänimen asemesta. Huomaathan, että käyttäjänimi on erillinen nick- eli kutsumanimikentästä. Käyttäjänimi ei näy mihinkään ulkoisesti. Käyttäjänimeä ei voi tällä hetkellä vaihtaa."
+
+#: templates/core_password_reset_view.pug
+msgid "You can set a new password for yourself using this form."
+msgstr "Voit asettaa itsellesi uuden salasanan tällä lomakkeella."
 
 #: templates/core_profile_view.pug
 msgid "You have connected your Desu Profile to your Kompassi account. If you wish to disconnect your Desu Profile from your Kompassi account, please contact Kompassi admin."
@@ -456,6 +540,22 @@ msgstr "Olet yhdistänyt Desuprofiilisi Kompassi-tunnukseen. Mikäli haluat irro
 #: models/person.py
 msgid "Your Discord username (NOTE: not display name). Events may use this to give you roles based on your participation."
 msgstr "Discord-käyttäjänimesi (HUOM: ei näyttönimi). Tapahtumat voivat käyttää tätä esimerkiksi antamaan sinulle rooleja Discord-serverillään."
+
+#: views/email_verification_views.py
+msgid "Your e-mail address has already been verified."
+msgstr "Sähköpostiosoitteesi on jo vahvistettu."
+
+#: views/email_verification_views.py
+msgid "Your e-mail address has changed since the verification link was sent. Please use the most recent verification link you have received."
+msgstr "Sähköpostiosoitteesi on muuttunut sitten vahvistuslinkin lähetyksen. Ole hyvä ja käytä uusinta saamaasi vahvistuslinkkiä."
+
+#: views/registration_views.py
+msgid "Your information has been saved. Please verify your e-mail address. Check your inbox and follow the instructions in the verification message."
+msgstr "Tietosi on tallennettu. Ole hyvä ja vahvista sähköpostiosoitteesi. Tarkista postilaatikkosi ja noudata vahvistusviestissä olevia ohjeita."
+
+#: views/password_reset_views.py
+msgid "Your password has been changed. You can now sign in with your new password."
+msgstr "Salasanasi on nyt vaihdettu. Voit nyt kirjautua sisään uudella salasanallasi."
 
 #: models/person.py
 msgid "Your phone number is used only for urgent contact regarding your participation in the event."
@@ -489,6 +589,10 @@ msgstr "Puhelinnumero ei kelpaa."
 
 msgid "Names cannot contain the @ sign."
 msgstr "Nimessä ei voi olla @-merkkiä."
+
+#: views/registration_views.py
+msgid "Your user account has been created. Welcome to %(installation_name)s!"
+msgstr "Käyttäjätunnuksesi on luotu. Tervetuloa %(installation_name_illative)s!"
 
 #~ msgid "Accepting programme"
 #~ msgstr "Ohjelmahaku käynnissä"

@@ -8,7 +8,12 @@ from django.tasks import Task
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from kompassi.graphql_api.language import DEFAULT_LANGUAGE, get_language_choices
+from kompassi.graphql_api.language import (
+    DEFAULT_LANGUAGE,
+    SupportedLanguageCode,
+    get_language_choices,
+    to_supported_language,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +109,13 @@ class OneTimeCode(models.Model, OneTimeCodeMixin):
     @property
     def name_and_email(self):
         return self.person.name_and_email
+
+    @property
+    def email_language(self) -> SupportedLanguageCode:
+        language = to_supported_language(self.language)
+
+        # TODO swedish
+        return DEFAULT_LANGUAGE if language == "sv" else language
 
     class Meta:
         abstract = True

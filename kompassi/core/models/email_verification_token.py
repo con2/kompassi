@@ -3,11 +3,11 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.timezone import now
 from django.utils.translation import gettext_lazy as _
 
 from kompassi.core.utils.cleanup import register_cleanup
-from kompassi.graphql_api.language import DEFAULT_LANGUAGE, to_supported_language
 
 from ..tasks import send_email_verification_email
 from ..utils import url
@@ -31,14 +31,12 @@ class EmailVerificationToken(OneTimeCode):
         return super().save(*args, **kwargs)
 
     def render_message_subject(self, request):
-        verify_email = _("Verify your email address")
+        with translation.override(self.email_language):
+            verify_email = str(_("Verify your email address"))
         return f"{settings.KOMPASSI_INSTALLATION_NAME}: {verify_email}"
 
     def render_message_body(self, request):
         vars = dict(link=request.build_absolute_uri(url("core_email_verification_view", self.code)))
-        language = to_supported_language(self.language)
-
-        # TODO swedish
-        language = DEFAULT_LANGUAGE if language == "sv" else language
-
-        return render_to_string(f"emails/{language}/core_email_verification_message.eml", vars, request=request)
+        return render_to_string(
+            f"emails/{self.email_language}/core_email_verification_message.eml", vars, request=request
+        )

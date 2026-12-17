@@ -1,11 +1,20 @@
+- load i18n
+- get_current_language as language_code
 .col-md-6
   .panel.panel-default
-    .panel-heading: strong Kirjaudu sisään Desuprofiililla
+    .panel-heading: strong {% trans "Sign in with Desuprofile" %}
     .panel-body
-      p Voit kirjautua {{ settings.KOMPASSI_INSTALLATION_NAME_ILLATIVE }} myös Desuprofiilin avulla.
-      p Mikäli sinulla ei vielä ole Kompassi-tunnusta, sinulle luodaan uusi Desuprofiiliin liitetty Kompassi-tunnus.
-      p Jos sinulla sen sijaan on samalla sähköposti&shy;osoitteella jo Kompassi-tunnus, Desuprofiilisi yhdistetään Kompassi-tunnukseesi sähköposti&shy;varmennuksen jälkeen.
-      p.text-muted: small Kirjautumalla sisään Desuprofiililla annat <strong>Kehittyvien conien Suomi ry</strong>:lle luvan luovuttaa <strong>Tracon&nbsp;ry</strong>:lle <abbr title="käyttäjänimi, etunimi, sukunimi, nick, sähköpostiosoite ja puhelinnumero">Desuprofiiliisi liitetyt henkilö- ja yhteystiedot</abbr> ja hyväksyt niiden käytön <a href='{{ settings.KOMPASSI_PRIVACY_POLICY_URL }}' target='_blank'>{{ settings.KOMPASSI_INSTALLATION_NAME_GENITIVE }}&nbsp;rekisteriselosteen</a> mukaisesti.
+      //- Finnish needs inflected forms of the installation name, which a shared msgid with the English text could not carry.
+      if language_code == "fi"
+        p Voit kirjautua {{ settings.KOMPASSI_INSTALLATION_NAME_ILLATIVE }} myös Desuprofiilin avulla.
+      else
+        p You can also sign in to {{ settings.KOMPASSI_INSTALLATION_NAME }} with your Desuprofile.
+      p {% trans "If you do not have a Kompassi account yet, a new Kompassi account linked to your Desuprofile will be created for you." %}
+      p {% trans "If you already have a Kompassi account with the same e-mail address, your Desuprofile will be linked to your Kompassi account after e-mail verification." %}
+      if language_code == "fi"
+        p.text-muted: small Kirjautumalla sisään Desuprofiililla annat <strong>Kehittyvien conien Suomi ry</strong>:lle luvan luovuttaa <strong>Tracon&nbsp;ry</strong>:lle <abbr title="käyttäjänimi, etunimi, sukunimi, nick, sähköpostiosoite ja puhelinnumero">Desuprofiiliisi liitetyt henkilö- ja yhteystiedot</abbr> ja hyväksyt niiden käytön <a href='{{ settings.KOMPASSI_PRIVACY_POLICY_URL }}' target='_blank'>{{ settings.KOMPASSI_INSTALLATION_NAME_GENITIVE }}&nbsp;rekisteriselosteen</a> mukaisesti.
+      else
+        p.text-muted: small By signing in with Desuprofile you authorize <strong>Kehittyvien conien Suomi ry</strong> to disclose <abbr title="user name, first name, surname, nick, e-mail address and phone number">the personal and contact information linked to your Desuprofile</abbr> to <strong>Tracon&nbsp;ry</strong>, and you accept its use in accordance with the <a href='{{ settings.KOMPASSI_PRIVACY_POLICY_URL }}' target='_blank'>{{ settings.KOMPASSI_INSTALLATION_NAME }} privacy policy</a>.
     .panel-footer.clearfix
       .pull-right
-        a(href='{% url "desuprofile_integration_oauth2_login_view" %}?next={{ next|urlencode }}').btn.btn-success Kirjaudu sisään Desuprofiililla
+        a(href='{% url "desuprofile_integration_oauth2_login_view" %}?next={{ next|urlencode }}').btn.btn-success {% trans "Sign in with Desuprofile" %}
