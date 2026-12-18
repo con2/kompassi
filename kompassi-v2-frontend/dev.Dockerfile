@@ -1,9 +1,9 @@
-FROM node:26 AS deps
+FROM node:26.15.1 AS deps
 WORKDIR /usr/src/app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:26 AS dev
+FROM node:26.15.1 AS dev
 WORKDIR /usr/src/app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /usr/src/app/node_modules ./node_modules
