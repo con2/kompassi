@@ -2653,6 +2653,34 @@ const translations: Translations = {
         (yhteensä {totalCount}).
       </>
     ),
+    copyDimensions: {
+      open: "Kopioi toisesta tapahtumasta tai kyselystä…",
+      title: "Kopioi dimensioita",
+      source: {
+        label: "Mistä kopioidaan",
+        submit: "Valitse",
+        noSources:
+          "Ei muita tapahtumia tai kyselyitä, joiden dimensioita voisit kopioida.",
+        notFound:
+          "Kopioitavia dimensioita ei löytynyt tai sinulla ei ole niihin oikeuksia.",
+        change: "Valitse toinen lähde",
+      },
+      dimensions: {
+        title: (sourceTitle: string) => <>Dimensiot: {sourceTitle}</>,
+        description:
+          "Mitään täällä jo olevaa ei muuteta eikä poisteta. Täällä jo oleva dimensio säilyttää asetuksensa ja saa vain siltä puuttuvat arvot.",
+        nothingToCopy: "Tästä lähteestä ei ole mitään kopioitavaa.",
+        status: {
+          newDimension: (countValues: number) =>
+            `Uusi dimensio, ${countValues} arvo${countValues === 1 ? "" : "a"}`,
+          newValues: (countValues: number) =>
+            `${countValues} uusi${countValues === 1 ? "" : "a"} arvo${countValues === 1 ? "" : "a"}`,
+          upToDate: "Ei kopioitavaa",
+        },
+      },
+      submit: "Kopioi valitut",
+      cancel: "Peruuta",
+    },
     dimensionTableFooter: (countDimensions: number, countValues: number) => (
       <>
         Yhteensä {countDimensions} dimensio{countDimensions === 1 ? "" : "ta"},{" "}

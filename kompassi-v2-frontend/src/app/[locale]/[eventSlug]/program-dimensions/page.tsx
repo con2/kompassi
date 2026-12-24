@@ -2,6 +2,7 @@ import { SignInRequired } from "@con2/components";
 import { notFound } from "next/navigation";
 
 import {
+  copyDimensions,
   createDimension,
   createDimensionValue,
   deleteDimension,
@@ -14,6 +15,7 @@ import {
 import { graphql } from "@/__generated__";
 import { getClient } from "@/apolloClient";
 import { auth } from "@/auth";
+import CopyDimensions from "@/components/dimensions/CopyDimensions";
 import { DimensionEditor } from "@/components/dimensions/DimensionEditor";
 import ProgramAdminView from "@/components/program/ProgramAdminView";
 import getPageTitle from "@/helpers/getPageTitle";
@@ -77,7 +79,9 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function ProgramDimensionsPage(props: Props) {
-  const searchParams = await props.searchParams;
+  // The admin tabs forward the query string to the other tabs, where every parameter
+  // is a dimension filter, so the copy flow parameters must not reach them.
+  const { copy, copyFrom, ...searchParams } = await props.searchParams;
   const params = await props.params;
   const { locale, eventSlug } = params;
   const translations = getTranslations(locale);
@@ -112,6 +116,16 @@ export default async function ProgramDimensionsPage(props: Props) {
       active="dimensions"
       searchParams={searchParams}
     >
+      <CopyDimensions
+        messages={translations.Survey.copyDimensions}
+        locale={locale}
+        searchParams={{ copy, copyFrom }}
+        path={`/${eventSlug}/program-dimensions`}
+        targetScopeSlug={eventSlug}
+        targetUniverseSlug="program"
+        targetDimensions={dimensions}
+        onCopy={copyDimensions.bind(null, locale, eventSlug)}
+      />
       <DimensionEditor
         dimensions={dimensions}
         translations={translations}

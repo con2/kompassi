@@ -7,12 +7,15 @@ from django.db import models
 from django_enum import EnumField
 
 from kompassi.core.middleware import RequestWithCache
+from kompassi.core.utils.locale_utils import get_message_in_language
 from kompassi.core.utils.model_utils import make_slug_field
+from kompassi.graphql_api.language import DEFAULT_LANGUAGE
 
 from .enums import DimensionApp
 from .scope import Scope
 
 if TYPE_CHECKING:
+    from kompassi.forms.models.survey import Survey
     from kompassi.involvement.models.involvement import Involvement
 
     from ..utils.dimension_cache import DimensionCache
@@ -44,6 +47,7 @@ class Universe(models.Model):
     all_involvements: models.QuerySet[Involvement]
     all_universe_annotations: models.QuerySet[UniverseAnnotation]
     dimensions: models.QuerySet[Dimension]
+    surveys: models.QuerySet[Survey]
 
     id: int
     pk: int
@@ -77,12 +81,6 @@ class Universe(models.Model):
         annotation_ids = self.active_universe_annotations.values_list("annotation_id", flat=True)
         return Annotation.objects.filter(id__in=annotation_ids)
 
-    @property
-    def surveys(self):
-        from kompassi.forms.models.survey import Survey
-
-        return Survey.objects.filter(universe=self)
-
     def clone(self, *, scope: Scope, slug: str) -> Universe:
         """
         Creates a new Universe in the given scope with a fresh copy of this Universe's
@@ -114,6 +112,36 @@ class Universe(models.Model):
             dimension_slugs=dimension_slugs,
             allow_missing=allow_missing,
         )
+
+    def get_title(self, lang: str = DEFAULT_LANGUAGE) -> str:
+        """
+        Title that tells this universe apart from the other universes of its scope.
+        """
+        if self.app == DimensionApp.FORMS:
+            survey = next(iter(self.surveys.all()), None)
+            title = get_message_in_language(survey.title_dict, lang) if survey else None
+            return title or self.slug
+
+        return get_message_in_language(self.app.get_title_dict(), lang) or self.slug
+
+    def can_dimensions_be_queried_by(self, request: RequestWithCache) -> bool:
+        return request.kompassi_cache.is_allowed(
+            instance=self,
+            operation="query",
+            field="dimensions",
+            app=self.app,
+            **self.access_root_claims,
+        )
+
+    @classmethod
+    def with_queryable_dimensions(cls, request: RequestWithCache) -> list[Universe]:
+        universes = (
+            cls.objects.all()
+            .select_related("scope__event", "scope__organization")
+            .prefetch_related("surveys__languages")
+            .order_by(models.F("scope__event__start_time").desc(nulls_last=True), "scope__slug", "slug")
+        )
+        return [universe for universe in universes if universe.can_dimensions_be_queried_by(request)]
 
     def can_dimensions_be_created_by(self, request: RequestWithCache) -> bool:
         return request.kompassi_cache.is_allowed(

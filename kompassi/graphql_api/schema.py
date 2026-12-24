@@ -9,6 +9,7 @@ from kompassi.core.graphql.profile_own import OwnProfileType
 from kompassi.core.models import Event, Person
 from kompassi.core.reports.kompassi_stats import kompassi_stats_reports
 from kompassi.core.utils import normalize_whitespace
+from kompassi.dimensions.graphql.mutations.copy_dimensions import CopyDimensions
 from kompassi.dimensions.graphql.mutations.delete_dimension import DeleteDimension
 from kompassi.dimensions.graphql.mutations.delete_dimension_value import DeleteDimensionValue
 from kompassi.dimensions.graphql.mutations.put_dimension import PutDimension
@@ -205,6 +206,7 @@ class Mutation(graphene.ObjectType):
     # Dimensions
     put_dimension = PutDimension.Field()
     delete_dimension = DeleteDimension.Field()
+    copy_dimensions = CopyDimensions.Field()
 
     put_dimension_value = PutDimensionValue.Field()
     delete_dimension_value = DeleteDimensionValue.Field()

@@ -208,3 +208,36 @@ export async function reorderDimensionValues(
     valueSlugs,
   );
 }
+
+const copyDimensionsMutation = graphql(`
+  mutation CopySurveyDimensions($input: CopyDimensionsInput!) {
+    copyDimensions(input: $input) {
+      created
+    }
+  }
+`);
+
+export async function copyDimensions(
+  locale: string,
+  scopeSlug: string,
+  universeSlug: string,
+  sourceScopeSlug: string,
+  sourceUniverseSlug: string,
+  formData: FormData,
+) {
+  await getClient().mutate({
+    mutation: copyDimensionsMutation,
+    variables: {
+      input: {
+        sourceScopeSlug,
+        sourceUniverseSlug,
+        targetScopeSlug: scopeSlug,
+        targetUniverseSlug: universeSlug,
+        dimensionSlugs: formData.getAll("dimensionSlugs").map(String),
+      },
+    },
+  });
+
+  revalidatePath(`/${locale}/${scopeSlug}/surveys/${universeSlug}/dimensions`);
+  redirect(`/${scopeSlug}/surveys/${universeSlug}/dimensions`);
+}

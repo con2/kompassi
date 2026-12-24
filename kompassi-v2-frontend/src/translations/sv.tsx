@@ -2603,6 +2603,34 @@ const translations: Translations = {
         Visar {filteredCount} svar (totalt {totalCount}).
       </>
     ),
+    copyDimensions: {
+      open: "Kopiera från ett annat evenemang eller en annan enkät…",
+      title: "Kopiera dimensioner",
+      source: {
+        label: "Kopiera från",
+        submit: "Välj",
+        noSources:
+          "Det finns inga andra evenemang eller enkäter vars dimensioner du kunde kopiera.",
+        notFound:
+          "Dimensionerna som skulle kopieras hittades inte, eller så har du inte åtkomst till dem.",
+        change: "Välj en annan källa",
+      },
+      dimensions: {
+        title: (sourceTitle: string) => <>Dimensioner: {sourceTitle}</>,
+        description:
+          "Inget som redan finns här ändras eller tas bort. En dimension som redan finns här behåller sina inställningar och får endast de värden den saknar.",
+        nothingToCopy: "Det finns inget att kopiera från den här källan.",
+        status: {
+          newDimension: (countValues: number) =>
+            `Ny dimension, ${countValues} värde${countValues === 1 ? "" : "n"}`,
+          newValues: (countValues: number) =>
+            `${countValues} ${countValues === 1 ? "nytt värde" : "nya värden"}`,
+          upToDate: "Inget att kopiera",
+        },
+      },
+      submit: "Kopiera valda",
+      cancel: "Avbryt",
+    },
     dimensionTableFooter: (countDimensions: number, countValues: number) => (
       <>
         Total {countDimensions} dimension{countDimensions === 1 ? "" : "er"},{" "}
