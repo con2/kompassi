@@ -165,7 +165,7 @@ class FullProgramType(LimitedProgramType):
             field="program_hosts",
         )
 
-        return program.invitations.filter(used_at__isnull=True)
+        return program.outstanding_invitations
 
     invitations = graphene.NonNull(graphene.List(graphene.NonNull(LimitedInvitationType)))
 

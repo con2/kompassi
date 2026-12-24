@@ -2501,6 +2501,11 @@ const translations = {
           helpText:
             "If checked, program offers and program form responses cannot be removed via the user interface. Use this to protect against accidental removal.",
         },
+        invitationReminderDays: {
+          title: "Invitation reminder after (days)",
+          helpText:
+            "Program hosts who have not accepted their invitation are sent one reminder by email after this many days. Enter 0 to send no reminders. Resending an invitation by hand counts as the reminder.",
+        },
       },
     },
   },
@@ -3247,6 +3252,7 @@ const translations = {
     ),
     attributes: {
       createdAt: "Created at",
+      remindedAt: "Reminded at",
       email: "Email address",
       count: (numInvitations: number) =>
         numInvitations === 1 ? (

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import graphene
 import graphene_django
 from graphene.types.generic import GenericScalar
@@ -29,6 +31,14 @@ class LimitedInvitationType(graphene_django.DjangoObjectType):
 
     resolve_created_at = resolve_local_datetime_field("created_at")
     created_at = graphene.NonNull(graphene.DateTime)
+
+    @staticmethod
+    def resolve_reminded_at(invitation: Invitation, info) -> datetime | None:
+        if invitation.reminded_at is None:
+            return None
+        return invitation.reminded_at.astimezone(invitation.timezone)
+
+    reminded_at = graphene.DateTime()
     cached_dimensions = GenericScalar()
 
     @staticmethod

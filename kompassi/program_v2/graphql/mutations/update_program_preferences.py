@@ -12,6 +12,7 @@ class UpdateProgramPreferencesInput(graphene.InputObjectType):
     event_slug = graphene.String(required=True)
     public_from = graphene.DateTime()
     protect_responses = graphene.Boolean()
+    invitation_reminder_days = graphene.Int()
 
 
 class UpdateProgramPreferences(graphene.Mutation):
@@ -43,6 +44,12 @@ class UpdateProgramPreferences(graphene.Mutation):
         if input.protect_responses is not None:
             meta.protect_responses = input.protect_responses
 
-        meta.save(update_fields=["public_from", "protect_responses"])
+        invitation_reminder_days: int | None = input.invitation_reminder_days  # type: ignore
+        if invitation_reminder_days is not None:
+            if invitation_reminder_days < 0:
+                raise ValueError("invitationReminderDays must not be negative")
+            meta.invitation_reminder_days = invitation_reminder_days
+
+        meta.save(update_fields=["public_from", "protect_responses", "invitation_reminder_days"])
 
         return UpdateProgramPreferences(preferences=meta)

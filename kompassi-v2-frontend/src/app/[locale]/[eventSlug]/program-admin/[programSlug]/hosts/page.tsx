@@ -62,6 +62,7 @@ graphql(`
     id
     email
     createdAt
+    remindedAt
     cachedDimensions
   }
 `);
@@ -321,6 +322,14 @@ export default async function ProgramAdminDetailPage(props: Props) {
       getCellContents: (row) => (
         <FormattedDateTime locale={locale} value={row.createdAt} />
       ),
+    },
+    {
+      slug: "remindedAt",
+      title: inviT.attributes.remindedAt,
+      getCellContents: (row) =>
+        row.remindedAt && (
+          <FormattedDateTime locale={locale} value={row.remindedAt} />
+        ),
     },
     {
       slug: "email",

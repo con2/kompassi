@@ -43,6 +43,7 @@ const query = graphql(`
         publicFrom
         isSchedulePublic
         protectResponses
+        invitationReminderDays
 
         replyToAddresses {
           ...MessageReplyToRow
@@ -192,11 +193,19 @@ export default async function ProgramPreferencesPage(props: Props) {
       type: "SingleCheckbox",
       ...t.attributes.protectResponses,
     },
+    {
+      slug: "invitationReminderDays",
+      type: "NumberField",
+      minValue: 0,
+      required: true,
+      ...t.attributes.invitationReminderDays,
+    },
   ];
 
   const values = {
     publicFrom: program.publicFrom ?? "",
     protectResponses: program.protectResponses,
+    invitationReminderDays: program.invitationReminderDays,
   };
 
   return (

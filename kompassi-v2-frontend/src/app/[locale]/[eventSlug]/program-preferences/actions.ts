@@ -12,6 +12,7 @@ const mutation = graphql(`
         publicFrom
         isSchedulePublic
         protectResponses
+        invitationReminderDays
       }
     }
   }
@@ -30,6 +31,10 @@ export async function updateProgramPreferences(
   const protectResponses = decodeBoolean(
     (formData.get("protectResponses") as string | null) || "false",
   );
+  const invitationReminderDays = parseInt(
+    String(formData.get("invitationReminderDays") ?? ""),
+    10,
+  );
 
   await getClient().mutate({
     mutation,
@@ -38,6 +43,9 @@ export async function updateProgramPreferences(
         eventSlug,
         publicFrom,
         protectResponses,
+        invitationReminderDays: Number.isNaN(invitationReminderDays)
+          ? null
+          : invitationReminderDays,
       },
     },
   });

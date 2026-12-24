@@ -37,6 +37,8 @@ class ResendInvitation(graphene.Mutation):
         if invitation.used_at is not None:
             raise Exception("Invitation already used or revoked")
 
-        invitation.send()
+        # Not remind(): a manual resend is sent even if the invitee was already reminded.
+        invitation.mark_reminded()
+        invitation.send(reminder=True)
 
         return ResendInvitation(invitation=invitation)  # type: ignore
