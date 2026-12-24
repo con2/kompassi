@@ -1,6 +1,7 @@
 import graphene
+from django.http import HttpRequest
 
-from kompassi.access.cbac import graphql_check_instance
+from kompassi.access.cbac import graphql_check_instance, make_graphql_claims, raise_cbac_permission_denied
 from kompassi.core.graphql.event_limited import LimitedEventType
 from kompassi.core.utils.text_utils import normalize_whitespace
 from kompassi.dimensions.models.enums import AnnotationFlags
@@ -10,6 +11,7 @@ from kompassi.involvement.graphql.invitation_limited import LimitedInvitationTyp
 from ..models import Program
 from .program_annotation import ProgramAnnotationType
 from .program_dimension_value import ProgramDimensionValueType
+from .program_feedback import ProgramFeedbackType
 from .program_host_limited import LimitedProgramHostType
 from .program_limited import LimitedProgramType
 from .schedule_item_limited import LimitedScheduleItemType
@@ -168,6 +170,43 @@ class FullProgramType(LimitedProgramType):
         return program.invitations.filter(used_at__isnull=True)
 
     invitations = graphene.NonNull(graphene.List(graphene.NonNull(LimitedInvitationType)))
+
+    @staticmethod
+    def resolve_can_read_feedback(program: Program, info):
+        return program.can_feedback_be_read_by(info.context)
+
+    can_read_feedback = graphene.NonNull(
+        graphene.Boolean,
+        description="Whether the user may read the feedback given to this program item.",
+    )
+
+    @staticmethod
+    def resolve_feedback(program: Program, info):
+        """
+        Feedback given to this program item by its audience, newest first.
+        Readable by program admins and, if the event has made feedback visible
+        to program hosts, by the hosts of this program item.
+        """
+        request: HttpRequest = info.context
+        if not program.can_feedback_be_read_by(request):
+            raise_cbac_permission_denied(
+                request,
+                make_graphql_claims(
+                    scope=program.scope,
+                    operation="query",
+                    app="program_v2",
+                    model="Program",
+                    field="feedback",
+                    slug=program.slug,
+                ),
+            )
+
+        return program.current_feedback
+
+    feedback = graphene.NonNull(
+        graphene.List(graphene.NonNull(ProgramFeedbackType)),
+        description=normalize_whitespace(resolve_feedback.__doc__ or ""),
+    )
 
     event = graphene.NonNull(LimitedEventType)
 

@@ -29,7 +29,6 @@ def _setup_event(name: str):
         event=event,
         defaults=dict(
             admin_group=ProgramV2EventMeta.get_or_create_groups(event, ("admins",))[0],
-            is_accepting_feedback=True,
             contact_email="Messages Test <messages@example.com>",
             guide_v2_embedded_url="https://example.com/guide",
             default_registry=registry,

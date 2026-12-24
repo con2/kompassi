@@ -275,6 +275,21 @@ export default async function ProgramAdminDetailPage(props: Props) {
           </CardBody>
         </Card>
       )}
+
+      <Card className="mt-4">
+        <CardBody>
+          <CardTitle>{t.feedback.responses.title}</CardTitle>
+          <CardText>{t.feedback.responses.adminMessage}</CardText>
+          <CardText>
+            <Link
+              className="link-subtle"
+              href={`/${event.slug}/programs/${program.slug}/feedback/responses`}
+            >
+              {t.feedback.responses.actions.viewFeedback}
+            </Link>
+          </CardText>
+        </CardBody>
+      </Card>
     </ProgramAdminDetailView>
   );
 }

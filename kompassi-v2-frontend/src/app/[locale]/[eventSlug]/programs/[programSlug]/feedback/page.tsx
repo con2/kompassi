@@ -1,25 +1,52 @@
-import { ViewContainer, ViewHeading, SubmitButton } from "@con2/components";
+import {
+  ViewContainer,
+  ViewHeading,
+  Markdown,
+  SignInRequired,
+  SubmitButton,
+} from "@con2/components";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createProgramFeedback } from "./actions";
 import { graphql } from "@/__generated__";
+import { Anonymity } from "@/__generated__/graphql";
 import { getClient } from "@/apolloClient";
-import { Field } from "@/components/forms/models";
+import { auth } from "@/auth";
+import { AnonymityNotice } from "@/components/forms/AnonymityNotice";
 import AutosaveSchemaForm from "@/components/forms/AutosaveSchemaForm";
 import { feedbackDraftKey } from "@/components/forms/draftKeys";
+import { validateFields } from "@/components/forms/models";
 import getPageTitle from "@/helpers/getPageTitle";
 import { getTranslations } from "@/translations";
 
 const query = graphql(`
-  query ProgramFeedbackQuery($eventSlug: String!, $programSlug: String!) {
+  query ProgramFeedbackQuery(
+    $eventSlug: String!
+    $programSlug: String!
+    $locale: String
+  ) {
     profile {
-      id
+      ...FullOwnProfile
     }
 
     event(slug: $eventSlug) {
       name
       program {
+        feedbackForm {
+          loginRequired
+          anonymity
+
+          profileFieldSelector {
+            ...FullProfileFieldSelector
+          }
+
+          form(lang: $locale) {
+            description
+            fields
+          }
+        }
+
         program(slug: $programSlug) {
           title
           isAcceptingFeedback
@@ -37,7 +64,7 @@ interface Props {
   }>;
 }
 
-export const revalidate = 5;
+export const revalidate = 0;
 
 export async function generateMetadata(props: Props) {
   const params = await props.params;
@@ -45,7 +72,7 @@ export async function generateMetadata(props: Props) {
   const translations = getTranslations(locale);
   const { data } = await getClient().query({
     query,
-    variables: { eventSlug, programSlug },
+    variables: { eventSlug, programSlug, locale },
   });
   const title = getPageTitle({
     translations,
@@ -63,16 +90,16 @@ export default async function ProgramFeedbackPage(props: Props) {
   const t = translations.Program.feedback;
   const { data } = await getClient().query({
     query,
-    variables: { eventSlug, programSlug },
+    variables: { eventSlug, programSlug, locale },
   });
-  const { event } = data;
+  const { event, profile } = data;
   if (!event?.program?.program) {
     notFound();
   }
 
-  const program = event.program.program;
+  const { program, feedbackForm } = event.program;
 
-  if (!program.isAcceptingFeedback) {
+  if (!program.isAcceptingFeedback || !feedbackForm?.form) {
     return (
       <ViewContainer>
         <ViewHeading>{t.notAcceptingFeedback}</ViewHeading>
@@ -80,24 +107,30 @@ export default async function ProgramFeedbackPage(props: Props) {
     );
   }
 
-  const fields: Field[] = [
-    {
-      slug: "feedback",
-      type: "MultiLineText",
-      required: true,
-      ...t.fields.feedback,
-    },
-    {
-      slug: "kissa",
-      type: "SingleLineText",
-      required: true,
-      ...t.fields.kissa,
-    },
-  ];
+  const { loginRequired, anonymity, profileFieldSelector } = feedbackForm;
+  const { description, fields } = feedbackForm.form;
+
+  if (loginRequired) {
+    const session = await auth();
+    if (!session) {
+      return (
+        <SignInRequired
+          messages={translations.SignInRequired}
+          providerId="kompassi"
+          locale={locale}
+        />
+      );
+    }
+  }
+
+  validateFields(fields);
 
   return (
     <ViewContainer>
-      <Link className="link-subtle" href={`/${eventSlug}/program`}>
+      <Link
+        className="link-subtle"
+        href={`/${eventSlug}/programs/${programSlug}`}
+      >
         &lt; {t.actions.returnToProgram}
       </Link>
 
@@ -105,6 +138,8 @@ export default async function ProgramFeedbackPage(props: Props) {
         {program.title}
         <ViewHeading.Sub>{t.viewTitle}</ViewHeading.Sub>
       </ViewHeading>
+
+      <Markdown input={description} />
 
       <form
         action={createProgramFeedback.bind(
@@ -114,20 +149,27 @@ export default async function ProgramFeedbackPage(props: Props) {
           programSlug,
         )}
       >
+        <AnonymityNotice
+          anonymity={anonymity}
+          profileFieldSelector={profileFieldSelector}
+          profile={profile}
+          messages={translations}
+        />
+        <p className="text-muted">
+          <small>{t.hostVisibilityNotice}</small>
+        </p>
         <AutosaveSchemaForm
-          draftKey={feedbackDraftKey(eventSlug, programSlug, data.profile)}
+          draftKey={
+            anonymity === Anonymity.Hard
+              ? null
+              : feedbackDraftKey(eventSlug, programSlug, profile)
+          }
           fields={fields}
           messages={translations.SchemaForm}
           locale={locale}
         />
         <SubmitButton>{t.actions.submit}</SubmitButton>
       </form>
-      <p className="mt-3 text-muted">
-        <small>
-          <strong>{t.anonymity.title}: </strong>
-          {t.anonymity.description}
-        </small>
-      </p>
     </ViewContainer>
   );
 }

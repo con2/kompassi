@@ -43,6 +43,7 @@ const query = graphql(`
         publicFrom
         isSchedulePublic
         protectResponses
+        isFeedbackVisibleToHosts
 
         replyToAddresses {
           ...MessageReplyToRow
@@ -192,11 +193,17 @@ export default async function ProgramPreferencesPage(props: Props) {
       type: "SingleCheckbox",
       ...t.attributes.protectResponses,
     },
+    {
+      slug: "isFeedbackVisibleToHosts",
+      type: "SingleCheckbox",
+      ...t.attributes.isFeedbackVisibleToHosts,
+    },
   ];
 
   const values = {
     publicFrom: program.publicFrom ?? "",
     protectResponses: program.protectResponses,
+    isFeedbackVisibleToHosts: program.isFeedbackVisibleToHosts,
   };
 
   return (

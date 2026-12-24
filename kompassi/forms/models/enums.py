@@ -30,6 +30,12 @@ class SurveyPurpose(Enum):
     # Reserved for Surveys V2 (app=FORMS), where a follow-up shares the universe of its parent survey.
     FOLLOWUP = "FOLLOWUP"
 
+    # FEEDBACK surveys collect feedback from the audience of a program item (app=PROGRAM only).
+    # They are answered through the /<event-slug>/programs/<program-slug>/feedback endpoint.
+    # Responses are handled by the create_program_feedback mutation (program_v2 application),
+    # which links each response to the program item it was given at.
+    FEEDBACK = "FEEDBACK"
+
 
 class EditMode(Enum):
     # The user is editing items owned by them

@@ -1717,25 +1717,26 @@ const translations: Translations = {
     feedback: {
       viewTitle: "Anna palautetta",
       notAcceptingFeedback: "Tämä ohjelmanumero ei ota vastaan palautetta.",
-      fields: {
-        feedback: {
-          title: "Palaute",
-          helpText:
-            "Mitä pidit ohjelmanumerosta? Olethan rakentava ja empaattinen ohjelmanpitäjää kohtaan :) Palautteesi toimitetaan ohjelmanumeron järjestäjälle.",
-        },
-        kissa: {
-          title: "Mikä eläin sanoo miau?",
-          helpText: "Tällä varmistamme, että et ole robotti. Vihje: Kissa.",
-        },
-      },
       actions: {
         returnToProgram: "Palaa ohjelmanumeron sivulle",
         submit: "Lähetä palaute",
       },
-      anonymity: {
-        title: "Vastausten yhdistäminen sinuun",
-        description:
-          "Jos lähetät ohjelmapalautetta kirjautuneena, palautteesi yhdistetään käyttäjätiliisi. Käyttäjäprofiiliasi ei kuitenkaan jaeta ohjelmanumeron järjestäjälle.",
+      hostVisibilityNotice:
+        "Palautteesi voidaan näyttää tämän ohjelmanumeron pitäjille kertomatta heille, kuka sen antoi.",
+      responses: {
+        title: "Saatu palaute",
+        adminMessage: "Yleisön tälle ohjelmanumerolle antama palaute.",
+        notVisible: {
+          title: "Palaute ei ole saatavilla",
+          message:
+            "Tälle ohjelmanumerolle annettua palautetta ei näytetä sinulle. Joko et ole tämän ohjelmanumeron pitäjä, tai tapahtuma ei ole vielä avannut palautteita ohjelmanpitäjille.",
+        },
+        empty: "Tämä ohjelmanumero ei ole vielä saanut palautetta.",
+        tableFooter: (count: number) =>
+          count === 1 ? "Yksi palaute." : `${count} palautetta.`,
+        actions: {
+          viewFeedback: "Palaute",
+        },
       },
       thankYou: {
         title: "Kiitos palautteestasi!",
@@ -1844,6 +1845,10 @@ const translations: Translations = {
             FOLLOWUP: {
               title: "Jatkokysely ohjelmanpitäjille",
               shortTitle: "Jatkokysely",
+            },
+            FEEDBACK: {
+              title: "Ohjelmapalaute",
+              shortTitle: "Palaute",
             },
           },
         },
@@ -2501,6 +2506,11 @@ const translations: Translations = {
           title: "Suojaa ohjelmatarjoukset ja vastaukset",
           helpText:
             "Jos tämä on valittuna, ohjelmatarjouksia ja ohjelmalomakkeiden vastauksia ei voi poistaa käyttöliittymästä. Voit käyttää tätä suojaamaan tahattomalta poistolta.",
+        },
+        isFeedbackVisibleToHosts: {
+          title: "Ohjelmapalaute näkyy ohjelmanpitäjille",
+          helpText:
+            "Jos tämä on valittuna, ohjelmanpitäjät voivat lukea omille ohjelmanumeroilleen annetun palautteen. Heille ei kerrota, kuka palautteen antoi.",
         },
       },
     },

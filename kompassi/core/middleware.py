@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from kompassi.dimensions.models.dimension_value import DimensionValue
     from kompassi.dimensions.models.universe import Universe
     from kompassi.dimensions.utils.dimension_value_usage import DimensionValueUsage
+    from kompassi.forms.models.survey import Survey
 
 
 class EventCache:
@@ -34,6 +35,11 @@ class EventCache:
 
     def __init__(self, event: Event):
         self.event = event
+
+    @cached_property
+    def active_program_feedback_form(self) -> Survey | None:
+        meta = self.event.program_v2_event_meta
+        return meta.active_feedback_form if meta is not None else None
 
 
 class UniverseCache:
