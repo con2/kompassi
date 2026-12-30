@@ -110,12 +110,13 @@ function SchemaFormInput({
         <MarkdownEditor
           id={id}
           name={slug}
-          defaultValue={value}
+          // null crashes the editor, and the backend stores unset values as null
+          defaultValue={value ?? ""}
           required={required}
           readOnly={readOnly}
           rows={field.rows ?? defaultRows}
           locale={locale}
-          maxLength={field.maxLength}
+          maxLength={field.maxLength ?? undefined}
         />
       );
     case "NumberField":
